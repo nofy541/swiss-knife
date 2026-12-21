@@ -184,7 +184,7 @@ jobs:
                   continue
               candidates.append({
                   "key": f"pr-{num}", "kind": "pr", "number": str(num), "repo": "",
-                  "branch": headref, "label": label, "sha": sha, "commits": None,
+                  "owner": owner, "branch": headref, "label": label, "sha": sha, "commits": None,
                   "changes": changes[:20], "changes_total": len(changes),
               })
 
@@ -219,7 +219,7 @@ jobs:
                   continue
               candidates.append({
                   "key": f"fork-{owner}", "kind": "fork", "number": "", "repo": full,
-                  "branch": branch, "label": label, "sha": sha, "commits": ahead,
+                  "owner": owner, "branch": branch, "label": label, "sha": sha, "commits": ahead,
                   "changes": changes[:20], "changes_total": len(changes),
               })
 
@@ -404,9 +404,15 @@ jobs:
           GITHUB_RUN_NUMBER: ${{ github.run_number }}
         run: |
           python3 - <<'PY'
-          import glob, json, os, shutil, subprocess
+          import glob, json, os, re, shutil, subprocess
 
           repo = os.environ["GH_REPO"]
+
+          # Files we keep from main/beta when a contribution conflicts on them.
+          PROTECTED_FILES = {
+              "Swiss Knife/App/About/CreditsView.swift",
+              "Swiss Knife/App/About/AuthorBannerView.swift",
+          }
 
           def run(cmd, check=True):
               return subprocess.run(cmd, check=check, text=True, capture_output=True)
@@ -479,12 +485,43 @@ jobs:
                      else f"Merge fork {c['repo']} ({c['branch']})")
               m = run(["git", "merge", "--no-edit", "-m", msg, ref], check=False)
               if m.returncode != 0:
-                  run(["git", "merge", "--abort"], check=False)
-                  conflicts.append({"label": c["label"], "kind": c["kind"],
-                                    "reason": "merge conflict with other contributions"})
-                  continue
+                  conflicted = [x.strip() for x in run(
+                      ["git", "diff", "--name-only", "--diff-filter=U"], check=False).stdout.splitlines() if x.strip()]
+                  if conflicted and all(f in PROTECTED_FILES for f in conflicted):
+                      for f in conflicted:
+                          run(["git", "checkout", "--ours", "--", f], check=False)
+                      run(["git", "add", "--"] + conflicted, check=False)
+                      m = run(["git", "commit", "--no-edit"], check=False)
+                  if m.returncode != 0:
+                      run(["git", "merge", "--abort"], check=False)
+                      conflicts.append({"label": c["label"], "kind": c["kind"],
+                                        "reason": "merge conflict with other contributions"})
+                      continue
               if run(["git", "rev-parse", "HEAD"]).stdout.strip() != before:
                   included.append(c)
+
+          # Generate in-app Credits data from the included contributions.
+          if included:
+              generated = []
+              for c in included:
+                  owner = c.get("owner") or ""
+                  if not owner:
+                      m = re.search(r"@([A-Za-z0-9-]+)", c.get("label", ""))
+                      owner = m.group(1) if m else ""
+                  changes = (c.get("changes") or [])[:10]
+                  generated.append({
+                      "name": f"@{owner}" if owner else c.get("label", ""),
+                      "url": f"https://github.com/{owner}" if owner else "",
+                      "changes": changes,
+                  })
+              credits_path = "Swiss Knife/Resources/BetaContributors.json"
+              os.makedirs(os.path.dirname(credits_path), exist_ok=True)
+              with open(credits_path, "w", encoding="utf-8") as f:
+                  json.dump(generated, f, ensure_ascii=False, indent=2)
+                  f.write("\n")
+              run(["git", "add", credits_path], check=False)
+              if run(["git", "diff", "--cached", "--quiet"], check=False).returncode != 0:
+                  run(["git", "commit", "-m", "Update beta contributors credits"], check=False)
 
           # Never let community contributions change repository automation
           # (and GITHUB_TOKEN is not allowed to push workflow file changes).
@@ -526,10 +563,21 @@ jobs:
           if r.returncode == 0:
               latest = r.stdout.strip()
 
-          def label_with_meta(c):
-              if c["kind"] == "fork" and c.get("commits"):
-                  return f"{c['label']} ({c['branch']}, {c['commits']} new commit(s))"
-              return c["label"]
+          def contributor_name(c):
+              owner = c.get("owner") or ""
+              if not owner:
+                  m = re.search(r"@([A-Za-z0-9-]+)", c.get("label", ""))
+                  owner = m.group(1) if m else ""
+              return f"@{owner}" if owner else c.get("label", "")
+
+          def display_label(c):
+              owner = contributor_name(c)
+              if c.get("kind") == "fork":
+                  meta = f"`{c.get('repo', '')}`"
+                  if c.get("commits"):
+                      meta += f" ({c.get('branch', 'main')}, {c.get('commits')} new commit(s))"
+                  return f"**{owner}** — {meta}"
+              return f"**{owner}** — {c.get('label', '')}"
 
           def add_changes(c, limit=15):
               changes = c.get("changes") or []
@@ -542,13 +590,20 @@ jobs:
           notes = []
           notes.append("## 🧪 Community Beta Build")
           notes.append("")
-          notes.append("This **pre-release** was built automatically from `main` plus verified community contributions. It is **not** the latest stable release.")
+          notes.append("> Автоматическая **pre-release** сборка: `main` + проверенные вклады сообщества.")
+          notes.append("> Это **не** стабильный релиз — стабильная версия сохраняет бейдж **Latest**.")
+          notes.append("")
+          notes.append("### 📊 Сводка")
+          notes.append("")
+          notes.append("| ✅ Вошло | ❌ Не собралось | ⚠️ Пропущено | ⏳ Прервано |")
+          notes.append("|:---:|:---:|:---:|:---:|")
+          notes.append(f"| {len(included)} | {len(failed)} | {len(conflicts)} | {len(inconclusive)} |")
           notes.append("")
 
           if has_changes:
               run(["git", "fetch", "origin", "--tags"], check=False)
               if latest:
-                  notes.append(f"## What changed since {latest}")
+                  notes.append(f"## ✨ Что изменилось с {latest}")
                   notes.append("")
                   stat = run(["git", "diff", "--shortstat", f"{latest}..beta"], check=False).stdout.strip()
                   log = run(["git", "log", "--no-merges", "--pretty=format:- %s (`%h`)",
@@ -561,63 +616,67 @@ jobs:
                       if len(log) > 60:
                           notes.append(f"- …and {len(log) - 60} more commit(s)")
                       notes.append("")
-                  notes.append(f"[Compare {latest}...beta](https://github.com/{repo}/compare/{latest}...beta)")
+                  notes.append(f"**[Сравнить {latest}...beta](https://github.com/{repo}/compare/{latest}...beta)**")
               else:
-                  notes.append("## What changed")
+                  notes.append("## ✨ Что изменилось")
                   notes.append("")
                   notes.extend(run(["git", "log", "--no-merges", "--pretty=format:- %s (`%h`)",
                                     "-n", "30", "beta"], check=False).stdout.strip().splitlines())
               notes.append("")
 
-          notes.append("## ✅ Included in this beta")
+          notes.append("## 👥 Кто что сделал")
+          notes.append("")
+          notes.append("### ✅ Вошло в бету")
           notes.append("")
           if included:
               for c in included:
-                  notes.append(f"- {label_with_meta(c)}")
+                  notes.append(f"- {display_label(c)}")
                   add_changes(c, 15)
           else:
-              notes.append("_No mergeable contributions._")
+              notes.append("_Пока никто — нет смерженных вкладов._")
           notes.append("")
 
-          notes.append("## ❌ Did not compile (excluded)")
+          notes.append("### ❌ Не скомпилировалось (исключено)")
           notes.append("")
           if failed:
               for c in failed:
-                  notes.append(f"- {label_with_meta(c)}")
+                  notes.append(f"- {display_label(c)}")
                   add_changes(c, 5)
                   for e in c.get("errors", [])[:2]:
                       notes.append(f"  - `{e}`")
           else:
-              notes.append("_None — every contribution compiled successfully._")
+              notes.append("_Нет — все вклады скомпилировались._")
           notes.append("")
 
-          notes.append("## ⚠️ Skipped (merge conflicts / fetch errors)")
+          notes.append("### ⚠️ Пропущено (конфликты / ошибки получения / дизайн)")
           notes.append("")
           if conflicts:
               for c in conflicts:
                   notes.append(f"- {c['label']} — {c['reason']}")
           else:
-              notes.append("_None._")
+              notes.append("_Нет._")
           notes.append("")
 
-          notes.append("## ⏳ Verification interrupted (will retry automatically)")
+          notes.append("### ⏳ Проверка прервана (повторится автоматически)")
           notes.append("")
           if inconclusive:
               for c in inconclusive:
-                  notes.append(f"- {label_with_meta(c)}")
+                  notes.append(f"- {display_label(c)}")
           else:
-              notes.append("_None._")
+              notes.append("_Нет._")
           notes.append("")
 
           if has_changes:
-              notes.append("> ⚠️ Beta builds contain untrusted, automatically combined community changes. Test on a spare device and report issues.")
-              notes.append(f"> The stable release keeps the **Latest** badge on the [Releases page](https://github.com/{repo}/releases).")
+              notes.append("---")
+              notes.append("")
+              notes.append("> ⚠️ Бета содержит автоматически объединённые изменения сообщества. Проверяйте на запасном устройстве и сообщайте о проблемах.")
+              notes.append(f"> Стабильный релиз остаётся с бейджем **Latest** на [странице релизов](https://github.com/{repo}/releases).")
           elif cleanup:
-              notes.append("No mergeable open PRs or forks; the old beta release was removed.")
+              notes.append("_Нет доступных PR или форков — старый бета-релиз удалён._")
           elif not included:
-              notes.append("_No contribution could be verified and merged right now; the existing beta release was kept._")
+              notes.append("_Сейчас не удалось проверить и смержить вклады — предыдущая бета сохранена._")
           else:
-              notes.append("_Content is unchanged since the previous beta build; the existing beta release was kept._")
+              notes.append("_Содержимое не изменилось с прошлой сборки — существующая бета сохранена._")
 
           with open("beta-notes.md", "w", encoding="utf-8") as f:
               f.write("\n".join(notes) + "\n")
