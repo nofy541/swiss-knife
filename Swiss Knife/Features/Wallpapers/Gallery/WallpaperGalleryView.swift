@@ -4,15 +4,12 @@ struct WallpaperExploreView: View {
     @ObservedObject private var gallery = WallpaperGalleryManager.shared
     @Environment(\.dismiss) private var dismiss
     @State private var searchTerm = ""
-    @State private var alertMessage: String?
-    @State private var showAlert = false
     @State private var showRepoMgr = false
+    @State private var previewItem: WallpaperGalleryItem?
+    @State private var approvedPackage: URL?
 
-    var onImport: ((URL) -> Void)? = nil
-
-    init(onImport: ((URL) -> Void)? = nil) {
-        self.onImport = onImport
-    }
+    let onImport: (URL) -> Void
+    let canInstall: Bool
 
     private var displayed: [WallpaperGalleryItem] {
         let items = gallery.wallpapers
@@ -74,12 +71,16 @@ struct WallpaperExploreView: View {
             }
         }
         .sheet(isPresented: $showRepoMgr) { WallpaperRepoView() }
-        .taskCompat { await gallery.loadWallpapers() }
-        .alert(L("Каталог Swiss Knife"), isPresented: $showAlert) {
-            Button(L("Понятно"), role: .cancel) {}
-        } message: {
-            Text(alertMessage ?? "")
+        .fullScreenCover(item: $previewItem, onDismiss: resumeApprovedInstallation) { wallpaper in
+            WallpaperPackageView(
+                title: wallpaper.name,
+                previewURL: gallery.previewURL(for: wallpaper),
+                source: .catalog(wallpaper),
+                onInstall: { url in approvedPackage = url },
+                canInstall: canInstall
+            )
         }
+        .taskCompat { await gallery.loadWallpapers() }
     }
 
     private var wallpaperGrid: some View {
@@ -88,10 +89,9 @@ struct WallpaperExploreView: View {
                 WallpaperGalleryCard(
                     wallpaper: wallpaper,
                     previewURL: gallery.previewURL(for: wallpaper),
-                    isDownloading: gallery.isDownloading(wallpaper),
                     isPaused: !gallery.downloading.isEmpty
                 ) {
-                    importWallpaper(wallpaper)
+                    previewItem = wallpaper
                 }
                 .onAppear { prefetchPreviews(after: index) }
             }
@@ -106,29 +106,22 @@ struct WallpaperExploreView: View {
         CatalogThumbnailPrefetch.prefetch(urls)
     }
 
-    private func importWallpaper(_ wallpaper: WallpaperGalleryItem) {
-        Task {
-            do {
-                let url = try await gallery.download(wallpaper)
-                onImport?(url)
-                dismiss()
-            } catch {
-                alertMessage = error.localizedDescription
-                showAlert = true
-            }
-        }
+    private func resumeApprovedInstallation() {
+        guard let package = approvedPackage else { return }
+        approvedPackage = nil
+        onImport(package)
+        dismiss()
     }
 }
 
 private struct WallpaperGalleryCard: View {
     let wallpaper: WallpaperGalleryItem
     let previewURL: URL?
-    let isDownloading: Bool
     let isPaused: Bool
-    let onDownload: () -> Void
+    let onPreview: () -> Void
 
     var body: some View {
-        Button(action: onDownload) {
+        Button(action: onPreview) {
             VStack(spacing: 6) {
                 preview
                 Text(wallpaper.name)
@@ -139,7 +132,6 @@ private struct WallpaperGalleryCard: View {
             }
         }
         .buttonStyle(.plain)
-        .disabled(isDownloading)
         .accessibilityLabel(wallpaper.name)
     }
 
@@ -150,10 +142,6 @@ private struct WallpaperGalleryCard: View {
             placeholderIcon
             CatalogThumbnailImage(url: previewURL, isPaused: isPaused)
 
-            if isDownloading {
-                Color.black.opacity(0.35)
-                ProgressView().tintCompat(.white)
-            }
         }
         .aspectRatio(390.0 / 844.0, contentMode: .fit)
         .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))

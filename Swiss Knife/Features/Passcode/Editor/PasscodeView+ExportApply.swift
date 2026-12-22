@@ -236,8 +236,16 @@ extension PasscodeView {
         return cg.cropping(to: cellRect).map { UIImage(cgImage: $0, scale: 1.0, orientation: image.imageOrientation) }
     }
 
-    func renderCombinedImageFromCircles() -> UIImage {
-        let canvas = dynamicCanvasSize, w = canvas.width / 3.0, h = canvas.height / 4.0
+    var hasCircleArtwork: Bool {
+        if calibration.isUnifiedCirclesMode { return calibration.unifiedCircleImage != nil }
+        return calibration.circleLayers.values.contains { $0.image != nil }
+    }
+
+    func renderCombinedImageFromCircles() -> UIImage? {
+        let canvas = dynamicCanvasSize
+        let width = round(canvas.width / 3.0)
+        let height = round(canvas.height / 4.0)
+        guard width > 0, height > 0 else { return nil }
         let renderedKeys = Self.renderCircleKeys(
             canvas: canvas,
             prevCanvas: previewCanvasSize,
@@ -257,6 +265,7 @@ extension PasscodeView {
             checkCancellation: false
         )
         let renderedImages = Self.decodeImagesMap(from: renderedKeys)
+        guard renderedImages.count == allCircleKeyIDs.count else { return nil }
         let format = UIGraphicsImageRendererFormat(); format.scale = 1.0; format.opaque = false
 
         return UIGraphicsImageRenderer(size: canvas, format: format).image { rendererCtx in
@@ -264,7 +273,7 @@ extension PasscodeView {
             for keyID in allCircleKeyIDs {
                 guard let cellImage = renderedImages[keyID] else { continue }
                 let position = gridPosition(for: keyID)
-                let cellRect = CGRect(x: CGFloat(position.column) * w, y: CGFloat(position.row) * h, width: w, height: h)
+                let cellRect = CGRect(x: CGFloat(position.column) * width, y: CGFloat(position.row) * height, width: width, height: height)
                 cellImage.draw(in: cellRect)
             }
         }
@@ -1030,12 +1039,22 @@ extension PasscodeView {
     }
 
     func convertToImageModeFromCircles() {
-        undoStack.removeAll(); redoStack.removeAll(); editAllLayers = false
-        let combinedImg = renderCombinedImageFromCircles()
-        let newLayer = CanvasLayer(image: combinedImg, uncroppedImage: combinedImg)
-        calibration.layers = [newLayer]; calibration.activeLayerId = newLayer.id; calibration.isCustomPhotoLoaded = true
-        calibration.isNarrowZeroMode = false; calibration.makeCirclesEnabled = false
-        calibration.rawOriginalImage = combinedImg; calibration.lastProcessed = combinedImg
-        calibration.reset(); updatePreview()
+        guard calibration.makeCirclesEnabled, hasCircleArtwork else { return }
+        guard let image = renderCombinedImageFromCircles() else {
+            conversionError = L("Не удалось собрать все 10 кнопок в изображение. Исходные кнопки сохранены.")
+            return
+        }
+        renderingTask?.cancel()
+        calibration.isInteracting = false
+        endGestureHistoryRecording()
+        performResetSelection()
+        calibration.makeCirclesEnabled = false
+        let layer = CanvasLayer(image: image, uncroppedImage: image)
+        calibration.layers = [layer]
+        calibration.activeLayerId = layer.id
+        calibration.isCustomPhotoLoaded = true
+        calibration.rawOriginalImage = image
+        calibration.lastProcessed = image
+        updatePreview()
     }
 }

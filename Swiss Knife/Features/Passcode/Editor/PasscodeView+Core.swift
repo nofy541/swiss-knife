@@ -33,6 +33,7 @@ struct PasscodeView: View {
     @State var showFilePicker = false
     @State var processing = false
     @State var statusMessage = ""
+    @State var conversionError: String?
     @State var generatedPassthmURL: URL?
     @State var showInstr = false
     @State var instrTitle = L("Тема успешно применена!")
@@ -670,6 +671,14 @@ struct PasscodeView: View {
                 PasscodePhotoPicker(calibration: calibration) { loadedImg in generatedPassthmURL = nil; applyUnifiedPhotoToAllCircles(image: loadedImg) }
             }
             .sheet(isPresented: $showInstr) { PasscodeInstructionSheet(title: instrTitle) }
+            .alert(L("Режим изображения"), isPresented: Binding(
+                get: { conversionError != nil },
+                set: { if !$0 { conversionError = nil } }
+            )) {
+                Button(L("Понятно"), role: .cancel) { conversionError = nil }
+            } message: {
+                Text(conversionError ?? "")
+            }
             .fileImporter(isPresented: $showFilePicker, allowedContentTypes: [UTType(filenameExtension: "passthm") ?? .zip, .zip], allowsMultipleSelection: false) { res in
                 if case .success(let urls) = res, let url = urls.first { lastImportedURL = url; importFile(url: url, forceWideZero: isBigFormat) }
             }

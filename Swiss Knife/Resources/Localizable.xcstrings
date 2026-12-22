@@ -605548,6 +605548,23 @@
           }
         }
       }
+    },
+    "Нестабильно": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unstable"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Нестабильно"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

@@ -88,6 +88,9 @@ final class WallpaperGalleryManager: ObservableObject {
     @Published private(set) var downloading: Set<String> = []
 
     private var sources: [WallpaperRepoSource] = loadWallpaperRepoSources()
+    let downloads = WallpaperDownloadStore(
+        documents: FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+    )
 
     func previewURL(for wallpaper: WallpaperGalleryItem) -> URL? {
         resolvedURL(wallpaper.preview, baseURL: wallpaper.baseURL)
@@ -131,7 +134,7 @@ final class WallpaperGalleryManager: ObservableObject {
         rebuildPublishedContent()
     }
 
-    func download(_ wallpaper: WallpaperGalleryItem) async throws -> URL {
+    func fetchPackage(_ wallpaper: WallpaperGalleryItem) async throws -> URL {
         guard !isDownloading(wallpaper) else { throw URLError(.cancelled) }
         guard let fileURL = downloadURL(for: wallpaper) else { throw URLError(.badURL) }
 
@@ -139,20 +142,17 @@ final class WallpaperGalleryManager: ObservableObject {
         defer { downloading.remove(wallpaper.id) }
 
         let (temporaryURL, response) = try await URLSession.shared.download(from: fileURL)
-        try Self.validate(response)
-
-        let values = try temporaryURL.resourceValues(forKeys: [.fileSizeKey])
-        guard (values.fileSize ?? 0) > 0 else { throw URLError(.cannotOpenFile) }
-
-        let directory = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("WallpaperCatalog", isDirectory: true)
-        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-
-        let destination = directory
-            .appendingPathComponent("\(UUID().uuidString)-\(Self.safeFilename(wallpaper.name))")
-            .appendingPathExtension("tendies")
-        try FileManager.default.moveItem(at: temporaryURL, to: destination)
-        return destination
+        do {
+            try Self.validate(response)
+            try Task.checkCancellation()
+            let size = try temporaryURL.resourceValues(forKeys: [.fileSizeKey]).fileSize ?? 0
+            guard size > 0 else { throw TendiesEditorError.invalidArchive }
+            guard size <= 768 * 1024 * 1024 else { throw TendiesEditorError.archiveTooLarge }
+            return temporaryURL
+        } catch {
+            try? FileManager.default.removeItem(at: temporaryURL)
+            throw error
+        }
     }
 
     private func refreshRepositories(forceRefresh: Bool) async {
@@ -271,7 +271,9 @@ final class WallpaperGalleryManager: ObservableObject {
             guard scheme == "http" || scheme == "https" else { return nil }
             return absoluteURL
         }
-        return baseURL?.appendingPathComponent(path)
+        guard !path.isEmpty, let baseURL,
+              let scheme = baseURL.scheme?.lowercased(), scheme == "http" || scheme == "https" else { return nil }
+        return baseURL.appendingPathComponent(path)
     }
 
     private static func validate(_ response: URLResponse) throws {
@@ -281,12 +283,6 @@ final class WallpaperGalleryManager: ObservableObject {
         }
     }
 
-    private static func safeFilename(_ name: String) -> String {
-        let allowed = CharacterSet.alphanumerics.union(CharacterSet(charactersIn: " -_"))
-        let cleaned = String(name.unicodeScalars.map { allowed.contains($0) ? Character($0) : "-" })
-        let trimmed = cleaned.trimmingCharacters(in: .whitespacesAndNewlines)
-        return trimmed.isEmpty ? "wallpaper" : trimmed
-    }
 }
 
 private func loadWallpaperRepoSources() -> [WallpaperRepoSource] {

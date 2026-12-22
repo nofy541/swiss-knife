@@ -1,0 +1,62 @@
+name: Build IPA for Review
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Check wallpaper download storage
+        run: |
+          set -euo pipefail
+          xcrun swiftc \
+            "Swiss Knife/Features/Wallpapers/Gallery/WallpaperDownloadStore.swift" \
+            tests/WallpaperDownloadStoreChecks.swift -o "$RUNNER_TEMP/wallpaper-download-checks"
+          "$RUNNER_TEMP/wallpaper-download-checks"
+
+      - name: Archive without signing
+        run: |
+          set -euo pipefail
+          xcodebuild -version
+          xcodebuild archive \
+            -project "Swiss Knife.xcodeproj" \
+            -scheme "Swiss Knife" \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/SwissKnife.xcarchive" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY= \
+            CODE_SIGN_ENTITLEMENTS=
+
+      - name: Package and verify unsigned IPA
+        run: |
+          set -euo pipefail
+          stage="$(mktemp -d "$RUNNER_TEMP/swissknife-review.XXXXXX")"
+          mkdir "$stage/Payload"
+          ditto "$RUNNER_TEMP/SwissKnife.xcarchive/Products/Applications/Swiss Knife.app" \
+            "$stage/Payload/Swiss Knife.app"
+          info="$stage/Payload/Swiss Knife.app/Info.plist"
+          plutil -lint "$info"
+          test -n "$(plutil -extract CFBundleShortVersionString raw -o - "$info")"
+          executable="$(plutil -extract CFBundleExecutable raw -o - "$info")"
+          test -s "$stage/Payload/Swiss Knife.app/$executable"
+          cd "$stage"
+          zip -q -r "$GITHUB_WORKSPACE/SwissKnife-review.ipa" Payload
+          unzip -tq "$GITHUB_WORKSPACE/SwissKnife-review.ipa"
+
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: SwissKnife-review-unsigned-ipa
+          path: SwissKnife-review.ipa
+          if-no-files-found: error
+          retention-days: 14

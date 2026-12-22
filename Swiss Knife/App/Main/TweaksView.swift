@@ -54,11 +54,14 @@ struct TweaksView: View {
                     tweakRow(title: "Обои и постеры (PosterBoard)", subtitle: "Инструкция: установка пакетов и сброс экранов", iconName: "photo.stack.fill", color: .purple)
                 }
             }
+            NavigationLink(destination: WalletSkinsView()) {
+                tweakRow(title: "Wallet skins · Experimental", subtitle: "AirCard · только 27.0 / 27.0.1", iconName: "creditcard.fill", color: .orange)
+            }
             if supports(.resolution) {
                 NavigationLink(destination: ResolutionView(mgr: mgr)) {
                     tweakRow(
                         title: selectedExploit == .jailbreak ? "Кастомное разрешение" : "Настройка разрешения",
-                        subtitle: "Пресеты дисплеев и ручной ввод ширины и высоты",
+                        subtitle: "Нестабильно",
                         iconName: "rectangle.dashed",
                         color: .teal
                     )

@@ -96,14 +96,27 @@ enum TendiesExporter {
         return destination
     }
 
-    static func importPackage(at url: URL) async throws -> TendiesImportedPackage {
+    static func validateDownload(at url: URL) async throws {
+        let files = FileManager.default
+        let workspace = files.temporaryDirectory.appendingPathComponent("SwissKnife-TendiesCheck-\(UUID().uuidString)", isDirectory: true)
+        try files.createDirectory(at: workspace, withIntermediateDirectories: false)
+        defer { try? files.removeItem(at: workspace) }
+        try extractSafely(archiveURL: url, to: workspace)
+        guard !findFiles(named: "Wallpaper.plist", in: workspace).isEmpty else {
+            throw TendiesEditorError.invalidArchive
+        }
+    }
+
+    static func importPackage(at url: URL, requireSingleWallpaper: Bool = false) async throws -> TendiesImportedPackage {
         let fm = FileManager.default
         let workspace = fm.temporaryDirectory.appendingPathComponent("SwissKnife-TendiesImport-\(UUID().uuidString)", isDirectory: true)
         defer { try? fm.removeItem(at: workspace) }
         try fm.createDirectory(at: workspace, withIntermediateDirectories: true)
         try extractSafely(archiveURL: url, to: workspace)
 
-        guard let wallpaperPlist = findFiles(named: "Wallpaper.plist", in: workspace).first else {
+        let wallpapers = findFiles(named: "Wallpaper.plist", in: workspace)
+        guard let wallpaperPlist = wallpapers.first,
+              !requireSingleWallpaper || wallpapers.count == 1 else {
             throw TendiesEditorError.unsupportedWallpaper
         }
         let data = try Data(contentsOf: wallpaperPlist)
@@ -124,7 +137,8 @@ enum TendiesExporter {
             ?? Int.random(in: 8000...9999)
 
         if type == "ParameterizedCA" {
-            let caName = (defaultAsset["assetFileName"] as? String) ?? "wallpaper.ca"
+            let rawCAName = (defaultAsset["assetFileName"] as? String) ?? "wallpaper.ca"
+            guard let caName = safeRelativePath(rawCAName) else { throw TendiesEditorError.unsafeArchive }
             let ca = bundle.appendingPathComponent(caName, isDirectory: true)
             let mainURL = ca.appendingPathComponent("main.caml")
             let mainData = try Data(contentsOf: mainURL)
@@ -135,10 +149,12 @@ enum TendiesExporter {
             }
             let parser = TendiesCAMLImageParser()
             let xml = XMLParser(data: mainData)
+            xml.shouldResolveExternalEntities = false
             xml.delegate = parser
             guard xml.parse(), !parser.paths.isEmpty else { throw TendiesEditorError.unsupportedWallpaper }
             var images: [String: Data] = [:]
             for path in parser.paths {
+                try Task.checkCancellation()
                 guard let safe = safeRelativePath(path) else { continue }
                 let imageURL = ca.appendingPathComponent(safe)
                 guard let imageData = try? Data(contentsOf: imageURL), isImage(imageData) else { continue }
@@ -172,8 +188,10 @@ enum TendiesExporter {
               let heightRange = logical.range(of: #"\d+(?=h@)"#, options: .regularExpression),
               let scaleRange = logical.range(of: #"\d+(?=x[~])"#, options: .regularExpression),
               let width = Double(logical[widthRange]), let height = Double(logical[heightRange]),
-              let scale = Double(logical[scaleRange]), scale > 0 else { return nil }
-        let pixels = "\(Int((width * scale).rounded()))x\(Int((height * scale).rounded()))"
+              let scale = Double(logical[scaleRange]), scale > 0,
+              let pixelWidth = Int(exactly: (width * scale).rounded()),
+              let pixelHeight = Int(exactly: (height * scale).rounded()) else { return nil }
+        let pixels = "\(pixelWidth)x\(pixelHeight)"
         return TendiesResolution(rawValue: pixels)
     }
 
@@ -315,20 +333,27 @@ enum TendiesExporter {
         }
         var count = 0
         var total: UInt64 = 0
+        var files: Set<String> = []
         for entry in archive {
+            try Task.checkCancellation()
             count += 1
             guard count <= 1024 else { throw TendiesEditorError.archiveTooLarge }
             let normalized = entry.path.replacingOccurrences(of: "\\", with: "/")
             let components = normalized.split(separator: "/").map(String.init)
             if components.first == "__MACOSX" || components.contains(where: { $0.hasPrefix("._") || $0 == ".DS_Store" }) { continue }
             guard entry.type != .symlink, let path = safeRelativePath(entry.path) else { throw TendiesEditorError.unsafeArchive }
+            let limit: UInt64 = 768 * 1024 * 1024
+            guard entry.uncompressedSize <= limit - total else { throw TendiesEditorError.archiveTooLarge }
             total += entry.uncompressedSize
-            guard total <= 768 * 1024 * 1024 else { throw TendiesEditorError.archiveTooLarge }
             if entry.type == .directory { continue }
+            guard files.insert(path).inserted else { throw TendiesEditorError.unsafeArchive }
             let output = destination.appendingPathComponent(path)
             try FileManager.default.createDirectory(at: output.deletingLastPathComponent(), withIntermediateDirectories: true)
-            _ = try archive.extract(entry, to: output)
+            guard try archive.extract(entry, to: output) == entry.checksum else {
+                throw TendiesEditorError.invalidArchive
+            }
         }
+        guard !files.isEmpty else { throw TendiesEditorError.invalidArchive }
     }
 
     nonisolated static func safeRelativePath(_ raw: String) -> String? {

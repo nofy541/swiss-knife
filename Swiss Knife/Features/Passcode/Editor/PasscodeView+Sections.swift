@@ -235,9 +235,18 @@ extension PasscodeView {
             }
 
             Button {
-                hapticThrottler.impact(lightHaptic); let targetMode = !calibration.makeCirclesEnabled
-                withAnimation(PasscodeFluidSpring.smooth) { performResetSelection(); calibration.makeCirclesEnabled = targetMode; if targetMode { calibration.setupInitialCircles(keyIDs: allCircleKeyIDs) } }
-                if targetMode { updateCirclePreview() } else { updatePreview() }
+                hapticThrottler.impact(lightHaptic)
+                if calibration.makeCirclesEnabled && hasCircleArtwork {
+                    withAnimation(PasscodeFluidSpring.smooth) { convertToImageModeFromCircles() }
+                } else {
+                    let targetMode = !calibration.makeCirclesEnabled
+                    withAnimation(PasscodeFluidSpring.smooth) {
+                        performResetSelection()
+                        calibration.makeCirclesEnabled = targetMode
+                        if targetMode { calibration.setupInitialCircles(keyIDs: allCircleKeyIDs) }
+                    }
+                    if targetMode { updateCirclePreview() } else { updatePreview() }
+                }
             } label: {
                 badgeRowLabel(calibration.makeCirclesEnabled ? "Перейти в режим изображения" : "Перейти в режим кружков", icon: calibration.makeCirclesEnabled ? "rectangle.portrait.fill" : "circle.grid.3x3.fill", tint: .cyan)
             }
@@ -319,7 +328,7 @@ extension PasscodeView {
 
     @ViewBuilder
     var interactivePreviewSection: some View {
-        let hasImageForCircles = calibration.isUnifiedCirclesMode ? (calibration.unifiedCircleImage != nil) : calibration.circleLayers.values.contains(where: { $0.image != nil })
+        let hasImageForCircles = hasCircleArtwork
         let hasEditableContent = (!calibration.layers.isEmpty && calibration.activeLayerId != nil && !calibration.makeCirclesEnabled) || (calibration.makeCirclesEnabled && hasImageForCircles)
 
         Section(header: HStack { Text("Интерактивное превью"); Spacer(); frostedCapsuleBadge(text: displayDeviceLabel) }) {
@@ -372,7 +381,8 @@ extension PasscodeView {
             }
             if calibration.makeCirclesEnabled && hasImageForCircles {
                 Button {
-                    hapticThrottler.impact(mediumHaptic); withAnimation(PasscodeFluidSpring.smooth) { editAllLayers = false; convertToImageModeFromCircles() }
+                    hapticThrottler.impact(mediumHaptic)
+                    withAnimation(PasscodeFluidSpring.smooth) { convertToImageModeFromCircles() }
                 } label: {
                     HStack(spacing: 6) {
                         Image(systemName: "square.fill")

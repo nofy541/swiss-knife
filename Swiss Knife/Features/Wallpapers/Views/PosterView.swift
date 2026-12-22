@@ -136,9 +136,10 @@ struct PosterView: View {
 
             Section(header: Text("Управление обоями")) {
                 ZStack(alignment: .leading) {
-                    NavigationLink(destination: WallpaperExploreView { url in
-                        importTendies(url)
-                    }) { EmptyView() }
+                    NavigationLink(destination: WallpaperExploreView(
+                        onImport: { url in importTendies(url) },
+                        canInstall: canRunPosterActions
+                    )) { EmptyView() }
                     .opacity(0)
 
                     HStack(spacing: 12) {
@@ -151,6 +152,14 @@ struct PosterView: View {
                 }
                 .disabled(posterMgr.isInstalling || isOptimizingTendies)
                 .listRowInsets(EdgeInsets(top: 10, leading: 16, bottom: 10, trailing: 16))
+
+                NavigationLink(destination: WallpaperDownloadsView()) {
+                    badgeRowLabel("Скачанные .tendies", icon: "arrow.down.circle.fill", tint: .indigo)
+                }
+
+                NavigationLink(destination: SystemWallpaperGuideView()) {
+                    badgeRowLabel("Установленные обои iOS", icon: "iphone", tint: .orange)
+                }
 
                 ZStack(alignment: .leading) {
                     NavigationLink(destination: TendiesEditorView(
@@ -186,30 +195,30 @@ struct PosterView: View {
                         withAnimation(PosterFluidSpring.smooth) { showProgressBar = true }
                         withAppHashIfNeeded {
                             if isDarkSwordMode {
-                            posterMgr.fixBugDarkSword { success, msg in
-                                handleOperationResult(success: success, msg: msg, instruction: .fixBugReset)
-                            }
-                        } else if isEscapeMode {
-                            posterMgr.fixBugEscape { success, msg in
-                                handleOperationResult(success: success, msg: msg, instruction: .fixBugReset)
-                            }
-                        } else if isWorseQueryMode {
-                            posterMgr.fixBugWithDummyArchiveWorseQuery { success, msg in
-                                handleOperationResult(success: success, msg: msg, instruction: .fixBugReset)
-                            }
-                        } else if isHotd0gMode {
-                            posterMgr.fixBugHotd0g { success, msg in
-                                handleOperationResult(success: success, msg: msg, instruction: .fixBugReset)
-                            }
-                        } else {
-                            posterMgr.fixBugWithDummyArchive { success, msg in
-                                handleOperationResult(success: success, msg: msg, instruction: .fixBugReset)
+                                posterMgr.fixBugDarkSword { success, msg in
+                                    handleOperationResult(success: success, msg: msg, instruction: .fixBugReset)
+                                }
+                            } else if isEscapeMode {
+                                posterMgr.fixBugEscape { success, msg in
+                                    handleOperationResult(success: success, msg: msg, instruction: .fixBugReset)
+                                }
+                            } else if isWorseQueryMode {
+                                posterMgr.fixBugWithDummyArchiveWorseQuery { success, msg in
+                                    handleOperationResult(success: success, msg: msg, instruction: .fixBugReset)
+                                }
+                            } else if isHotd0gMode {
+                                posterMgr.fixBugHotd0g { success, msg in
+                                    handleOperationResult(success: success, msg: msg, instruction: .fixBugReset)
+                                }
+                            } else {
+                                posterMgr.fixBugWithDummyArchive { success, msg in
+                                    handleOperationResult(success: success, msg: msg, instruction: .fixBugReset)
+                                }
                             }
                         }
+                    } label: {
+                        badgeRowLabel("Сбросить коллекции", icon: "arrow.counterclockwise.circle.fill", tint: .orange, textColor: .orange)
                     }
-                } label: {
-                    badgeRowLabel("Сбросить коллекции", icon: "arrow.counterclockwise.circle.fill", tint: .orange, textColor: .orange)
-                }
                     .disabled(posterMgr.isInstalling || isOptimizingTendies || !canRunPosterActions)
                 }
 

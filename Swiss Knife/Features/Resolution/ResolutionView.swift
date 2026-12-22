@@ -126,6 +126,9 @@ struct ResolutionView: View {
                     .font(.subheadline.monospacedDigit())
                     .foregroundColor(.secondary)
             }
+            Label(L("Нестабильно"), systemImage: "exclamationmark.triangle.fill")
+                .font(.subheadline.weight(.semibold))
+                .foregroundColor(.orange)
         } header: {
             Text(L(ResolutionManager.isJailbreakMode ? "Кастомное разрешение" : "Дисплей"))
         } footer: {
