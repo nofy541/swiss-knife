@@ -64,6 +64,16 @@ struct TweaksView: View {
                     )
                 }
             }
+            if supports(.mobileGestalt) {
+                NavigationLink(destination: GestaltEditorView()) {
+                    tweakRow(
+                        title: "Gestalt Editor",
+                        subtitle: "Редактирование скрытых функций через MobileGestalt",
+                        iconName: "slider.horizontal.3",
+                        color: .purple
+                    )
+                }
+            }
             if supports(.fonts) {
                 NavigationLink(destination: FontCustomizerView(mgr: mgr)) {
                     tweakRow(title: "Системный шрифт", subtitle: "Инструкция: внедрение кастомных шрифтов OpenType / TrueType", iconName: "textformat.size", color: .orange)
