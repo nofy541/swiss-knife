@@ -76,11 +76,23 @@ struct WallpaperDownloadStore {
 
     func file(for download: WallpaperDownload) throws -> URL {
         let directory = try downloadDirectory()
-        let candidate = download.url.standardizedFileURL
-        guard candidate.deletingLastPathComponent().path == directory.path,
-              Self.isDownloadName(candidate) else { throw CocoaError(.fileReadInvalidFileName) }
-        let values = try candidate.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey])
-        guard values.isRegularFile == true, values.isSymbolicLink != true else {
+        let url = download.url
+        let parent = url.deletingLastPathComponent()
+        let name = url.lastPathComponent
+        let host = url.host ?? ""
+        // Resolve aliases above the catalog (such as /var), never the catalog or file itself.
+        guard url.isFileURL, host.isEmpty || host == "localhost",
+              !url.pathComponents.contains("."), !url.pathComponents.contains(".."),
+              parent.lastPathComponent == directory.lastPathComponent,
+              parent.deletingLastPathComponent().resolvingSymlinksInPath().standardizedFileURL.path
+                  == directory.deletingLastPathComponent().path,
+              !name.contains("/"), !name.contains("\0"), Self.isDownloadName(url) else {
+            throw CocoaError(.fileReadInvalidFileName)
+        }
+        let candidate = directory.appendingPathComponent(name, isDirectory: false)
+        // Read fresh attributes so a stale URL reports a missing file and a symlink keeps its own type.
+        let attributes = try files.attributesOfItem(atPath: candidate.path)
+        guard attributes[.type] as? FileAttributeType == .typeRegular else {
             throw CocoaError(.fileReadInvalidFileName)
         }
         return candidate
@@ -90,8 +102,8 @@ struct WallpaperDownloadStore {
         let directory = documents.resolvingSymlinksInPath().standardizedFileURL
             .appendingPathComponent("WallpaperCatalog", isDirectory: true)
         do {
-            let values = try directory.resourceValues(forKeys: [.isDirectoryKey, .isSymbolicLinkKey])
-            guard values.isDirectory == true, values.isSymbolicLink != true else {
+            let attributes = try files.attributesOfItem(atPath: directory.path)
+            guard attributes[.type] as? FileAttributeType == .typeDirectory else {
                 throw CocoaError(.fileReadInvalidFileName)
             }
         } catch let error as CocoaError where Self.isMissing(error) {
