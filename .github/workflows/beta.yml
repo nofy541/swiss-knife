@@ -701,9 +701,10 @@ jobs:
   build:
     name: Build combined beta IPA
     needs: combine
-    # No job-level if here: GitHub occasionally evaluated the job output
-    # condition as empty and skipped this job even after combine had pushed
-    # the new beta branch. `needs: combine` already requires success.
+    # `verify` is skipped when there is nothing new to verify, so use always()
+    # here; otherwise GitHub's implicit success() check skips this job even
+    # though combine succeeded and pushed the beta branch.
+    if: always() && needs.combine.result == 'success'
     runs-on: macos-latest
     timeout-minutes: 45
     permissions:
