@@ -45,13 +45,13 @@ struct WallpaperDownloadStoreChecks {
         let contents = try files.contentsOfDirectory(atPath: directory.path)
         try check(contents.filter { $0.hasSuffix(".partial") } == [".interrupted.partial"], "Failed save must clean up its own staging file")
 
-        guard let target = downloads.first(where: { $0.url == firstURL }) else {
+        guard let target = downloads.first(where: { $0.url.standardizedFileURL.path == firstURL.standardizedFileURL.path }) else {
             throw CheckFailure(message: "First package not found")
         }
         try store.remove(target)
         try store.remove(target)
         let remaining = try store.list()
-        try check(remaining.map(\.id) == [secondURL], "Repeated deletion must leave the other package")
+        try check(remaining.map { $0.url.standardizedFileURL.path } == [secondURL.standardizedFileURL.path], "Repeated deletion must leave the other package")
         try check(Data(contentsOf: secondURL) == second, "The other package must retain its bytes")
         for url in [userFile, partial, outside] {
             try check(Data(contentsOf: url) == original, "Other files must retain their bytes")
