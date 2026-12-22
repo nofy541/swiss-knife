@@ -55,7 +55,7 @@ struct TweaksView: View {
                 }
             }
             if supports(.resolution) {
-                NavigationLink(destination: ResolutionView(mgr: mgr)) {
+                NavigationLink(destination: ResolutionView()) {
                     tweakRow(
                         title: selectedExploit == .jailbreak ? "Кастомное разрешение" : "Настройка разрешения",
                         subtitle: "Пресеты дисплеев и ручной ввод ширины и высоты",

@@ -922,6 +922,12 @@ struct ContentView: View {
 
     private func startDopamine() {
         guard !dopamineBusy, dopamineSupported else { return }
+        if DopamineEngine.isJailbreakEnvironment {
+            if !cachedEngines.contains(.jailbreak) { cachedEngines.append(.jailbreak) }
+            selectedExploitRaw = ExploitEngine.jailbreak.rawValue
+            dopamineErrorMessage = nil
+            return
+        }
         guard DopamineEngine.runtimeBundled else {
             dopamineErrorMessage = DopamineEngineError.runtimeMissing.localizedDescription
             return
@@ -959,7 +965,7 @@ struct ContentView: View {
             title: isJailbreakResolution ? "Кастомное разрешение" : "Разрешение экрана",
             icon: "rectangle.dashed"
         )) {
-            NavigationLink { ResolutionView(mgr: mgr) } label: {
+            NavigationLink { ResolutionView() } label: {
                 ActionRowLabel(
                     title: isJailbreakResolution ? "Кастомное разрешение" : "Настройка разрешения",
                     subtitle: "Пресеты дисплеев и ручной ввод ширины и высоты",
