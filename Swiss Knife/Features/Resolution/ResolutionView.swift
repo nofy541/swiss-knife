@@ -16,6 +16,7 @@ struct ResolutionView: View {
     @State private var heightText = String(ResolutionView.nativeSize.height)
     @State private var widthText = String(ResolutionView.nativeSize.width)
     @State private var savedSize: ResolutionSize?
+    @State private var originalSize: ResolutionSize?
     @State private var alertMessage: String?
     @State private var lockedRatio: Double?
     @State private var isConnected = ResolutionManager.isReady
@@ -24,6 +25,7 @@ struct ResolutionView: View {
     @State private var progressSuccess = false
     @State private var showingPresets = false
     @State private var showResetConfirmation = false
+    @State private var showApplyConfirmation = false
 
     // MARK: - Device geometry
 
@@ -67,9 +69,18 @@ struct ResolutionView: View {
         return Display.catalog.contains { $0.id == identifier } ? identifier : L("Другое")
     }
 
+    private var baselineSize: ResolutionSize {
+        savedSize ?? originalSize ?? native
+    }
+
     private var hasUnsavedChanges: Bool {
         guard let target = targetSize else { return true }
-        return target != (savedSize ?? native)
+        return target != baselineSize
+    }
+
+    private var isCustomPreset: Bool {
+        guard let target = targetSize else { return false }
+        return target != native && presetLabel == L("Другое")
     }
 
     private var hasAspectRatioWarning: Bool {
@@ -102,6 +113,20 @@ struct ResolutionView: View {
         .onAppear {
             refresh()
         }
+        .confirmationDialog(L("Вернуть всё как было?"), isPresented: $showResetConfirmation, titleVisibility: .visible) {
+            Button(L("Восстановить оригинал системы"), role: .destructive) { resetToNativeBase() }
+            Button(L("Отмена"), role: .cancel) {}
+        } message: {
+            Text(originalSize != nil
+                 ? L("Оригинальный plist будет восстановлен из резервной копии, интерфейс перезапустится.")
+                 : L("Файл переопределения будет удалён, интерфейс перезапустится."))
+        }
+        .confirmationDialog(L("Применить нестандартное разрешение?"), isPresented: $showApplyConfirmation, titleVisibility: .visible) {
+            Button(L("Применить всё равно"), role: .destructive) { applyChanges() }
+            Button(L("Отмена"), role: .cancel) {}
+        } message: {
+            Text(L("Размер %@ px не входит в список пресетов. При установке кастомного разрешения экран может стать чёрным или изображение может сместиться. Если это произойдёт — перезагрузите устройство и нажмите «Восстановить оригинал системы».", targetSize?.label ?? ""))
+        }
         .resolutionScrollDismissesKeyboard()
         .toolbar {
             ToolbarItemGroup(placement: .keyboard) {
@@ -125,6 +150,9 @@ struct ResolutionView: View {
                 Text("\(native.height) × \(native.width)")
                     .font(.subheadline.monospacedDigit())
                     .foregroundColor(.secondary)
+            }
+            if let originalSize {
+                infoRow(L("Оригинал в бэкапе"), value: originalSize.label)
             }
         } header: {
             Text(L(ResolutionManager.isJailbreakMode ? "Кастомное разрешение" : "Дисплей"))
@@ -191,7 +219,11 @@ struct ResolutionView: View {
     private var actionsSection: some View {
         Section {
             Button {
-                applyChanges()
+                if isCustomPreset {
+                    showApplyConfirmation = true
+                } else {
+                    applyChanges()
+                }
             } label: {
                 ActionRowLabel(
                     title: L("Применить разрешение экрана"),
@@ -204,7 +236,7 @@ struct ResolutionView: View {
             .disabled(!isConnected || targetSize == nil || isBusy)
 
             Button {
-                resetToNativeBase()
+                showResetConfirmation = true
             } label: {
                 ActionRowLabel(
                     title: L("Восстановить оригинал системы"),
@@ -219,7 +251,7 @@ struct ResolutionView: View {
             Text(L("Действия"))
         } footer: {
             if !ResolutionManager.isJailbreakMode {
-                Text(L("Внимание: после смены разрешения возможен чёрный экран, и тогда устройство придётся сбрасывать."))
+                Text(L("Внимание: после смены разрешения возможен чёрный экран. Перед первой записью оригинальный plist целиком сохраняется в приложении; кнопка «Восстановить оригинал системы» вернёт его обратно."))
             }
         }
     }
@@ -275,16 +307,14 @@ struct ResolutionView: View {
             if started {
                 saved = try? ResolutionManager.shared.currentOverride()
             }
+            let original = ResolutionManager.shared.originalSize()
             DispatchQueue.main.async {
                 isConnected = ResolutionManager.isReady
                 savedSize = saved
-                if let saved {
-                    heightText = String(saved.height)
-                    widthText = String(saved.width)
-                } else {
-                    heightText = String(native.height)
-                    widthText = String(native.width)
-                }
+                originalSize = original
+                let baseline = saved ?? original ?? native
+                heightText = String(baseline.height)
+                widthText = String(baseline.width)
             }
         }
     }
@@ -302,6 +332,7 @@ struct ResolutionView: View {
                 ResolutionManager.applyDisplayStack()
                 DispatchQueue.main.async {
                     savedSize = size
+                    originalSize = ResolutionManager.shared.originalSize()
                     isBusy = false
                     isApplying = false
                     isConnected = ResolutionManager.isReady
@@ -338,9 +369,12 @@ struct ResolutionView: View {
                     isApplying = false
                     isConnected = ResolutionManager.isReady
                     savedSize = nil
-                    heightText = String(native.height)
-                    widthText = String(native.width)
-                    if lockedRatio != nil { lockedRatio = Double(native.width) / Double(native.height) }
+                    let original = ResolutionManager.shared.originalSize()
+                    originalSize = original
+                    let restored = original ?? native
+                    heightText = String(restored.height)
+                    widthText = String(restored.width)
+                    if lockedRatio != nil { lockedRatio = Double(restored.width) / Double(restored.height) }
                     progressSuccess = true
                     DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) {
                         mgr.respring()

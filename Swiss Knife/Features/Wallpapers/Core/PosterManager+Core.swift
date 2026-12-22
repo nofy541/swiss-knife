@@ -53,7 +53,11 @@ enum PosterJailbreakHelper {
         #if targetEnvironment(simulator)
         return -1
         #else
-        guard let bin = resolveExecutable(named: name) else { return -1 }
+        guard let bin = resolveExecutable(named: name) else {
+            ExploitLog.warning("Jailbreak", "Исполняемый файл не найден: \(name).")
+            return -1
+        }
+        ExploitLog.debug("Jailbreak", "Запуск \(bin) \(args.joined(separator: " ")).")
         var pid: pid_t = 0
         let argv = [bin] + args
         let cArgs: [UnsafeMutablePointer<CChar>?] = argv.map { strdup($0) } + [nil]
@@ -62,14 +66,24 @@ enum PosterJailbreakHelper {
                 free(ptr)
             }
         }
-        guard posix_spawn(&pid, bin, nil, nil, cArgs, environ) == 0 else { return -1 }
+        guard posix_spawn(&pid, bin, nil, nil, cArgs, environ) == 0 else {
+            ExploitLog.error("Jailbreak", "posix_spawn не удался для \(bin) (errno \(errno)).")
+            return -1
+        }
         var status: Int32 = 0
         while waitpid(pid, &status, 0) < 0 {
             if errno != EINTR { break }
         }
         if (status & 0x7f) == 0 {
-            return (status >> 8) & 0xff
+            let code = (status >> 8) & 0xff
+            if code == 0 {
+                ExploitLog.debug("Jailbreak", "Команда \(name) выполнена успешно.")
+            } else {
+                ExploitLog.warning("Jailbreak", "Команда \(name) завершилась с кодом \(code).")
+            }
+            return code
         }
+        ExploitLog.error("Jailbreak", "Команда \(name) завершилась сигналом \(status & 0x7f).")
         return -1
         #endif
     }
@@ -366,12 +380,14 @@ enum PosterInstructionType: Identifiable {
     case importTendies
     case fixBugReset
     case purgeAll
+    case walletCard
 
     var id: String {
         switch self {
         case .importTendies: return "importTendies"
         case .fixBugReset: return "fixBugReset"
         case .purgeAll: return "purgeAll"
+        case .walletCard: return "walletCard"
         }
     }
 
@@ -383,6 +399,17 @@ enum PosterInstructionType: Identifiable {
             return L("Завершение сброса коллекций")
         case .purgeAll:
             return L("Очистка системных разделов")
+        case .walletCard:
+            return L("Как применить новое изображение карты")
+        }
+    }
+
+    var buttonTitle: String {
+        switch self {
+        case .walletCard:
+            return L("Открыть «Кошелёк»")
+        case .importTendies, .fixBugReset, .purgeAll:
+            return L("Открыть PosterBoard")
         }
     }
 }
@@ -519,7 +546,7 @@ struct PosterInstructionSheet: View {
                     onContinue()
                 }
             ) {
-                Text("Открыть PosterBoard")
+                Text(type.buttonTitle)
                     .font(.headline.weight(.semibold))
                     .foregroundColor(theme.accent)
                     .frame(maxWidth: .infinity, minHeight: 48)

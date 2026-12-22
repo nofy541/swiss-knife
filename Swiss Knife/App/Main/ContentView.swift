@@ -24,6 +24,7 @@ nonisolated enum ExploitFeature: CaseIterable {
     case fonts
     case lockscreenFootnote
     case mobileGestalt
+    case walletCard
 }
 
 extension ExploitEngine {
@@ -64,6 +65,13 @@ extension ExploitEngine {
             case .darkSword, .kfd, .macDirtyCow:
                 return true
             case .airlift, .sparseRestore, .bookRestore, .escape, .worseQuery, .hotd0g, .posterRestore, .jailbreak:
+                return false
+            }
+        case .walletCard:
+            switch self {
+            case .hotd0g:
+                return true
+            case .darkSword, .macDirtyCow, .kfd, .escape, .worseQuery, .airlift, .sparseRestore, .bookRestore, .posterRestore, .jailbreak:
                 return false
             }
         }
@@ -330,6 +338,10 @@ struct ContentView: View {
                         mobileGestaltSection
                     }
 
+                    if selectedExploit?.supports(.walletCard, sandboxReady: mgr.sbxready) == true {
+                        walletCardSection
+                    }
+
                     dataCenterSection
 
                     actionsSection
@@ -373,6 +385,7 @@ struct ContentView: View {
                 recomputeEnginesAsync()
             }
             .compatibleOnChange(of: selectedExploitRaw) { oldValue, newValue in
+                ExploitLog.info("Swiss Knife", "Выбран движок: \(newValue).", category: .app)
                 if oldValue == ExploitEngine.kfd.rawValue, newValue != oldValue {
                     KFDEngine.shutdown()
                     kfdReady = false
@@ -422,6 +435,11 @@ struct ContentView: View {
 
             let availableEngines = engines
             let finalEngines = forceUnlockAll ? ExploitEngine.allCases : availableEngines
+            ExploitLog.info(
+                "Swiss Knife",
+                "Проверка движков завершена: доступно \(availableEngines.map(\.rawValue).joined(separator: ", ")); показано \(finalEngines.map(\.rawValue).joined(separator: ", ")).",
+                category: .app
+            )
 
             DispatchQueue.main.async {
                 self.hasAppGroup = appGroupAvailable
@@ -637,13 +655,17 @@ struct ContentView: View {
     }
 
     private func startExploitManually() {
-        guard !isdebugged() else { return }
+        guard !isdebugged() else {
+            ExploitLog.warning("DarkSword", "Запуск заблокирован: приложение под отладчиком.")
+            return
+        }
         let isReady = (mgr.vfsready && mgr.sbxready) || mgr.dsready
         if isReady {
             if mgr.dsready { handleKernelReady() }
             return
         }
         guard !mgr.dsrunning else { return }
+        ExploitLog.info("DarkSword", "Ручной запуск эксплойта из главного экрана.")
         DispatchQueue.global(qos: .userInitiated).async {
             offsets_init()
             DispatchQueue.main.async { self.mgr.run() }
@@ -739,6 +761,7 @@ struct ContentView: View {
         guard !hotd0gBusy, !hotd0gReady else { return }
         hotd0gBusy = true
         hotd0gErrorMessage = nil
+        ExploitLog.info("hotd0g", "Ручной запуск hotd0g из главного экрана.")
         DispatchQueue.global(qos: .userInitiated).async {
             do {
                 try Hotd0gEngine.prepare()
@@ -748,6 +771,7 @@ struct ContentView: View {
                 }
             } catch {
                 let message = error.localizedDescription
+                ExploitLog.error("hotd0g", "Запуск не удался: \(message)")
                 DispatchQueue.main.async {
                     self.hotd0gReady = false
                     self.hotd0gBusy = false
@@ -793,6 +817,7 @@ struct ContentView: View {
         guard kfdSupported, !kfdBusy, !kfdReady else { return }
         kfdBusy = true
         kfdErrorMessage = nil
+        ExploitLog.info("KFD", "Ручной запуск KFD из главного экрана.")
         DispatchQueue.global(qos: .userInitiated).async {
             do {
                 try KFDEngine.prepare()
@@ -802,6 +827,7 @@ struct ContentView: View {
                 }
             } catch {
                 let message = error.localizedDescription
+                ExploitLog.error("KFD", "Запуск не удался: \(message)")
                 DispatchQueue.main.async {
                     self.kfdReady = false
                     self.kfdBusy = false
@@ -815,6 +841,7 @@ struct ContentView: View {
         guard !kfdBusy else { return }
         kfdBusy = true
         kfdErrorMessage = nil
+        ExploitLog.info("KFD", "Остановка KFD из главного экрана.")
         DispatchQueue.global(qos: .userInitiated).async {
             KFDEngine.shutdown()
             DispatchQueue.main.async {
@@ -898,6 +925,18 @@ struct ContentView: View {
                     subtitle: "Редактирование скрытых функций через MobileGestalt",
                     systemImage: "slider.horizontal.3",
                     tint: .purple
+                )
+            }
+        }
+    }
+
+    private var walletCardSection: some View {
+        Section(header: CustomSectionHeader(title: "Кошелёк", icon: "creditcard")) {
+            NavigationLink { WalletCardView(mgr: mgr) } label: {
+                ActionRowLabel(
+                    title: "Карты кошелька",
+                    subtitle: "Замена изображения карт и пропусков в приложении «Кошелёк»",
+                    systemImage: "creditcard.fill", tint: .indigo
                 )
             }
         }

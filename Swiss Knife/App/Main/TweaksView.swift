@@ -84,6 +84,11 @@ struct TweaksView: View {
                     tweakRow(title: "Подпись экрана блокировки", subtitle: "Инструкция: кастомная текстовая строка под полосой Home Bar", iconName: "character.cursor.ibeam", color: .green)
                 }
             }
+            if supports(.walletCard) {
+                NavigationLink(destination: WalletCardView(mgr: mgr)) {
+                    tweakRow(title: "Карты кошелька", subtitle: "Инструкция: замена изображения карт и пропусков в приложении «Кошелёк»", iconName: "creditcard.fill", color: .indigo)
+                }
+            }
             if ExploitFeature.allCases.allSatisfy({ !supports($0) }) {
                 ActionRowLabel(
                     title: "Нет доступных модификаций",

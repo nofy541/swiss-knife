@@ -657,17 +657,17 @@ struct PasscodeView: View {
                 calibration.isInteracting = false; isElasticButtonInteracting = false; pressedCircleKeyID = nil
             }
             .sheet(isPresented: $showPicker) {
-                PasscodePhotoPicker(calibration: calibration) { loadedImg in
+                PasscodePhotoImportSheet(calibration: calibration) { loadedImg in
                     isPhotoFromGallery = true; isImportedPassthmMode = false; generatedPassthmURL = nil; addLayer(image: loadedImg)
                 }
             }
             .sheet(isPresented: $showKeyPhotoPicker) {
-                PasscodePhotoPicker(calibration: calibration) { loadedImg in
+                PasscodePhotoImportSheet(calibration: calibration) { loadedImg in
                     if let keyID = targetKeyForPhoto { generatedPassthmURL = nil; processAndSaveCirclePhoto(image: loadedImg, for: keyID) }
                 }
             }
             .sheet(isPresented: $showUnifiedPhotoPicker) {
-                PasscodePhotoPicker(calibration: calibration) { loadedImg in generatedPassthmURL = nil; applyUnifiedPhotoToAllCircles(image: loadedImg) }
+                PasscodePhotoImportSheet(calibration: calibration) { loadedImg in generatedPassthmURL = nil; applyUnifiedPhotoToAllCircles(image: loadedImg) }
             }
             .sheet(isPresented: $showInstr) { PasscodeInstructionSheet(title: instrTitle) }
             .fileImporter(isPresented: $showFilePicker, allowedContentTypes: [UTType(filenameExtension: "passthm") ?? .zip, .zip], allowsMultipleSelection: false) { res in

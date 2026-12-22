@@ -88,6 +88,7 @@ final class SwissKnifeManager: ObservableObject {
     @Published var rcready: Bool = false
     @Published var rcfailed: Bool = false
     @Published var showrespring: Bool = false
+    private var respringWatchdog: DispatchWorkItem?
     
     @Published var showLogs: Bool = false
     
@@ -110,6 +111,7 @@ final class SwissKnifeManager: ObservableObject {
     
     func run(completion: ((Bool) -> Void)? = nil) {
         guard !dsrunning else { return }
+        ExploitLog.info("DarkSword", "Запуск эксплойта DarkSword…")
         dsrunning = true
         dsready = false
         dsfailed = false
@@ -145,10 +147,12 @@ final class SwissKnifeManager: ObservableObject {
                     self.logmsg(L("\n(ds) Эксплойт выполнен успешно."))
                     self.logmsg(L("(ds) Базовый адрес ядра: 0x%llx", self.kernbase))
                     self.logmsg(L("(ds) Смещение ядра: 0x%llx\n", self.kernslide))
+                    ExploitLog.success("DarkSword", "Эксплойт выполнен: kernbase=0x\(String(self.kernbase, radix: 16)), kernslide=0x\(String(self.kernslide, radix: 16)).")
                     globallogger.divider()
                 } else {
                     self.dsfailed = true
                     self.logmsg(L("\nЭксплойт завершился ошибкой.\n"))
+                    ExploitLog.error("DarkSword", "Эксплойт завершился ошибкой (result=\(result), ready=\(ds_is_ready())).")
                     globallogger.divider()
                 }
                 self.dsprogress = 1.0
@@ -187,20 +191,56 @@ final class SwissKnifeManager: ObservableObject {
     func panic() {
         guard dsready else { return }
         
+        ExploitLog.warning("DarkSword", "Запуск аварийной остановки ядра по запросу.")
         globallogger.log(L("Запускаю аварийную остановку ядра."))
         DispatchQueue.main.asyncAfter(deadline: .now() + 5) {
             let kernbase = ds_get_kernel_base()
+            ExploitLog.error("DarkSword", "Проверка защиты: запись 0xDEADBEEF по адресу ядра 0x\(String(kernbase, radix: 16)).")
             globallogger.log(L("Проверка защиты: запись в доступную только для чтения память по базовому адресу ядра."))
             ds_kwrite64(kernbase, 0xDEADBEEF)
         }
     }
     
     func respring() {
+        ExploitLog.info("SpringBoard", "Запрошен перезапуск SpringBoard (respring).")
+        respringWatchdog?.cancel()
         showrespring = true
+
+        // WebKit-полезная нагрузка не всегда приводит к перезапуску
+        // SpringBoard (например, на новых сборках iOS). Без сторожевого
+        // таймера чёрный оверлей оставался бы на экране навсегда.
+        let watchdog = DispatchWorkItem { [weak self] in
+            self?.handleRespringTimeout()
+        }
+        respringWatchdog = watchdog
+        DispatchQueue.main.asyncAfter(deadline: .now() + 9.0, execute: watchdog)
+    }
+
+    func cancelRespringWatchdog() {
+        respringWatchdog?.cancel()
+        respringWatchdog = nil
+    }
+
+    /// Вызывается, когда приложение вернулось на передний план после
+    /// перезапуска SpringBoard: убираем оверлей respring, если процесс выжил.
+    func dismissRespringOverlay() {
+        cancelRespringWatchdog()
+        if showrespring {
+            showrespring = false
+            ExploitLog.info("SpringBoard", "Приложение вернулось после respring — оверлей скрыт.")
+        }
+    }
+
+    private func handleRespringTimeout() {
+        respringWatchdog = nil
+        guard showrespring else { return }
+        showrespring = false
+        ExploitLog.error("SpringBoard", "Respring не завершился за 9 с — чёрный оверлей скрыт.")
     }
     
     func vfsinit(completion: ((Bool) -> Void)? = nil) {
         guard dsready, hasOffsets, !vfsrunning else { return }
+        ExploitLog.info("DarkSword", "Инициализация VFS…")
         vfs_setlogcallback(SwissKnifeManager.vfslogcallback)
         vfs_setprogresscallback { progress in
             DispatchQueue.main.async {
@@ -220,9 +260,11 @@ final class SwissKnifeManager: ObservableObject {
                 if self.vfsready {
                     self.vfsfailed = false
                     self.logmsg("\nvfs ready!\n")
+                    ExploitLog.success("DarkSword", "VFS готов.")
                 } else {
                     self.vfsfailed = true
                     self.logmsg("\nvfs init failed.\n")
+                    ExploitLog.error("DarkSword", "Инициализация VFS не удалась (r=\(r)).")
                 }
                 self.vfsrunning = false
                 self.vfsprogress = 1.0
@@ -233,6 +275,7 @@ final class SwissKnifeManager: ObservableObject {
     
     func sbxescape(completion: ((Bool) -> Void)? = nil) {
         guard dsready, hasOffsets, !sbxrunning else { return }
+        ExploitLog.info("DarkSword", "Обход песочницы (sbx_escape)…")
         sbxattempted = true
         sbxfailed = false
         sbxrunning = true
@@ -247,9 +290,11 @@ final class SwissKnifeManager: ObservableObject {
                 if self.sbxready {
                     self.sbxfailed = false
                     self.logmsg("\nsandbox escape ready!\n")
+                    ExploitLog.success("DarkSword", "Обход песочницы выполнен.")
                 } else {
                     self.sbxfailed = true
                     self.logmsg("\nsandbox escape failed.\n")
+                    ExploitLog.error("DarkSword", "Обход песочницы не удался (r=\(r)).")
                 }
                 self.sbxrunning = false
                 completion?(self.sbxready)

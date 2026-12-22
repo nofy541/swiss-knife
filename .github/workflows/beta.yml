@@ -533,13 +533,15 @@ jobs:
 
           has_changes = False
           cleanup = False
-          if not candidates:
-              cleanup = True
-          elif not included:
+          if candidates and not included:
               # Contributions exist, but none could be verified/merged right now.
-              # Keep the previous beta release instead of deleting it.
+              # Keep the previous beta release instead of rewriting it from main.
               pass
           else:
+              # `beta` mirrors origin/main plus the verified contributions. When
+              # there are no mergeable forks left, main changes must still reach
+              # the pre-release: otherwise fixes merged into main never appear
+              # in the beta IPA.
               run(["git", "fetch", "origin", "+beta:refs/remotes/origin/beta"], check=False)
               new_tree = run(["git", "rev-parse", "HEAD^{tree}"]).stdout.strip()
               old = run(["git", "rev-parse", "refs/remotes/origin/beta^{tree}"], check=False)

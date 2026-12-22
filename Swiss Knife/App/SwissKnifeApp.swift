@@ -41,6 +41,7 @@ struct SwissKnifeApp: App {
 
 
         AirliftLoggerBridge.shared.setup()
+        EscapeLogBridge.install()
     }
     
     var body: some Scene {
@@ -84,18 +85,26 @@ private extension SwissKnifeApp {
     }
 
     func initializeKernelSubsystems() {
-        guard !isunsupported() else { return }
-        init_offsets()
-        offsets_init()
-        mgr.hasOffsets = emergencyfixfunctiontobereplacedlateronquestionmark()
+        if !isunsupported() {
+            init_offsets()
+            offsets_init()
+            mgr.hasOffsets = emergencyfixfunctiontobereplacedlateronquestionmark()
+        }
+        ExploitLog.info("Swiss Knife", "Запуск приложения. Движок: \(ExploitEngine.selected.rawValue), iOS \(ProcessInfo.processInfo.operatingSystemVersionString).", category: .app)
     }
 
     func handleScenePhaseChange(_ phase: ScenePhase) {
         switch phase {
         case .inactive, .background:
+            if mgr.showrespring {
+                mgr.cancelRespringWatchdog()
+            }
             handleBackgroundTransition()
             globallogger.stopcapture()
         case .active:
+            if mgr.showrespring {
+                mgr.dismissRespringOverlay()
+            }
             globallogger.capture()
         @unknown default:
             break

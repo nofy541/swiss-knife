@@ -45,7 +45,7 @@ extension DeviceStatusHeaderView {
         case .escape: return "iOS 26.0 – 27.2"
         case .macDirtyCow: return "iOS 15.0 – 16.1.2"
         case .worseQuery: return "iOS 26.0 – 27.3"
-        case .hotd0g: return "iOS 15.0 – 27.3"
+        case .hotd0g: return "iOS 15.0 – 27.3 RC"
         case .kfd: return "iOS 16.1.2 – 16.6"
         case .posterRestore: return "iOS 16.0 – 26.1"
         case .jailbreak: return "iOS 15.0 – 27.3"

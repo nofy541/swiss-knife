@@ -51,7 +51,11 @@ private enum FootnoteJailbreakHelper {
         #if targetEnvironment(simulator)
         return -1
         #else
-        guard let bin = resolveExecutable(named: name) else { return -1 }
+        guard let bin = resolveExecutable(named: name) else {
+            ExploitLog.warning("Jailbreak", "Исполняемый файл не найден: \(name).")
+            return -1
+        }
+        ExploitLog.debug("Jailbreak", "Запуск \(bin) \(args.joined(separator: " ")).")
         var pid: pid_t = 0
         let argv = [bin] + args
         let cArgs: [UnsafeMutablePointer<CChar>?] = argv.map { strdup($0) } + [nil]
@@ -60,14 +64,24 @@ private enum FootnoteJailbreakHelper {
                 free(ptr)
             }
         }
-        guard posix_spawn(&pid, bin, nil, nil, cArgs, environ) == 0 else { return -1 }
+        guard posix_spawn(&pid, bin, nil, nil, cArgs, environ) == 0 else {
+            ExploitLog.error("Jailbreak", "posix_spawn не удался для \(bin) (errno \(errno)).")
+            return -1
+        }
         var status: Int32 = 0
         while waitpid(pid, &status, 0) < 0 {
             if errno != EINTR { break }
         }
         if (status & 0x7f) == 0 {
-            return (status >> 8) & 0xff
+            let code = (status >> 8) & 0xff
+            if code == 0 {
+                ExploitLog.debug("Jailbreak", "Команда \(name) выполнена успешно.")
+            } else {
+                ExploitLog.warning("Jailbreak", "Команда \(name) завершилась с кодом \(code).")
+            }
+            return code
         }
+        ExploitLog.error("Jailbreak", "Команда \(name) завершилась сигналом \(status & 0x7f).")
         return -1
         #endif
     }
