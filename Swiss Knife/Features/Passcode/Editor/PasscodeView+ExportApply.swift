@@ -234,22 +234,19 @@ extension PasscodeView {
                             self.calibration.isCustomPhotoLoaded = false; self.calibration.isNarrowZeroMode = true
                             self.calibration.makeCirclesEnabled = true; self.calibration.isUnifiedCirclesMode = false
                             self.calibration.setupInitialCircles(keyIDs: allCircleKeyIDs)
-                            // Raw TelephonyUI key images are smaller than the circle slot.
-                            // Apply the same compensation as "Нарезать на кружочки" so
-                            // narrow-zero themes do not load visibly shrunk.
-                            let circleZoom = self.circleFitCompensationZoom
+                            // Imported narrow-zero themes are already authored for the
+                            // circle slots — do not apply the TelephonyUI compensation here.
                             var initialLayers: [String: CircleCanvasLayer] = [:]
                             for key in self.allCircleKeyIDs {
                                 var circleLayer = calibration.circleLayers[key] ?? CircleCanvasLayer(keyID: key)
                                 if let img = decodedMap[key] {
                                     circleLayer.image = img; circleLayer.uncroppedImage = img
-                                    circleLayer.zoomScale = circleZoom
+                                    circleLayer.zoomScale = 1.0
                                     circleLayer.stretchX = 1.0; circleLayer.stretchY = 1.0
                                 }
                                 initialLayers[key] = circleLayer
                             }
                             self.calibration.circleOrder = self.allCircleKeyIDs; self.calibration.circleLayers = initialLayers
-                            self.calibration.zoomDisplayBaseline = circleZoom
                             self.calibration.activeCircleKey = self.allCircleKeyIDs.first; self.calibration.syncToActiveCircleLayer()
                             self.editAllLayers = true
                         }
