@@ -701,7 +701,10 @@ jobs:
   build:
     name: Build combined beta IPA
     needs: combine
-    if: needs.combine.result == 'success' && needs.combine.outputs.has_changes == 'true'
+    # Run after every successful combine and let publish decide using
+    # HAS_CHANGES. Relying on the job output here occasionally made GitHub skip
+    # the build even though combine had already pushed the new beta branch.
+    if: needs.combine.result == 'success'
     runs-on: macos-latest
     timeout-minutes: 45
     permissions:
