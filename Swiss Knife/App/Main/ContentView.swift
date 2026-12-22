@@ -922,12 +922,6 @@ struct ContentView: View {
 
     private func startDopamine() {
         guard !dopamineBusy, dopamineSupported else { return }
-        if DopamineEngine.isJailbreakEnvironment {
-            if !cachedEngines.contains(.jailbreak) { cachedEngines.append(.jailbreak) }
-            selectedExploitRaw = ExploitEngine.jailbreak.rawValue
-            dopamineErrorMessage = nil
-            return
-        }
         guard DopamineEngine.runtimeBundled else {
             dopamineErrorMessage = DopamineEngineError.runtimeMissing.localizedDescription
             return
