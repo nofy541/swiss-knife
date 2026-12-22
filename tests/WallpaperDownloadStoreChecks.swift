@@ -48,8 +48,8 @@ struct WallpaperDownloadStoreChecks {
         guard let target = downloads.first(where: { $0.url.standardizedFileURL.path == firstURL.standardizedFileURL.path }) else {
             throw CheckFailure(message: "First package not found")
         }
-        try store.remove(target)
-        try store.remove(target)
+        do { try store.remove(target) } catch { throw CheckFailure(message: "First removal failed: \(error)") }
+        do { try store.remove(target) } catch { throw CheckFailure(message: "Repeated removal failed: \(error)") }
         let remaining = try store.list()
         try check(remaining.map { $0.url.standardizedFileURL.path } == [secondURL.standardizedFileURL.path], "Repeated deletion must leave the other package")
         try check(Data(contentsOf: secondURL) == second, "The other package must retain its bytes")
