@@ -486,6 +486,26 @@ struct PasscodeView: View {
         return found
     }
 
+    /// Custom keys applied by Swiss Knife are rendered as full-cell PNGs with
+    /// centered circle artwork and transparent padding (cellW x cellH). The
+    /// circle renderer then shrinks them, so they need the fit compensation.
+    /// Stock TelephonyUI cache images are tightly cropped by iOS and already
+    /// match the 55pt slot — compensating them makes the default keypad larger
+    /// than needed.
+    nonisolated static func isCustomCellTelephonyImage(_ image: UIImage, canvas: CGSize) -> Bool {
+        let cellW = round(canvas.width / 3.0)
+        let cellH = round(canvas.height / 4.0)
+        let w = image.size.width
+        let h = image.size.height
+        guard cellW > 0, cellH > 0, w > 0, h > 0 else { return false }
+        let widthTolerance = max(4.0, cellW * 0.12)
+        let heightTolerance = max(4.0, cellH * 0.12)
+        let matchesSize = abs(w - cellW) <= widthTolerance && abs(h - cellH) <= heightTolerance
+        let cellAspect = cellW / cellH
+        let matchesAspect = abs((w / h) - cellAspect) <= 0.05
+        return matchesSize && matchesAspect
+    }
+
     func loadSystemTelephonyUIIntoPreview() {
         processing = true
         statusMessage = L("Загрузка из TelephonyUI...")
@@ -541,6 +561,7 @@ struct PasscodeView: View {
                         // the renderer. Compensate that fit (≈1.25×), exactly like
                         // convertToCirclesMode() from "Нарезать на кружочки".
                         let circleZoom = self.circleFitCompensationZoom
+                        let canvas = self.dynamicCanvasSize
                         self.calibration.layers.removeAll()
                         self.calibration.activeLayerId = nil
                         self.calibration.rawOriginalImage = nil
@@ -550,22 +571,27 @@ struct PasscodeView: View {
                         self.calibration.makeCirclesEnabled = true
                         self.calibration.isUnifiedCirclesMode = false
                         var initialLayers: [String: CircleCanvasLayer] = [:]
+                        var perKeyZoom: [String: CGFloat] = [:]
                         for key in self.allCircleKeyIDs {
                             var circleLayer = CircleCanvasLayer(keyID: key)
                             if let img = decodedMap[key] {
+                                let zoom = Self.isCustomCellTelephonyImage(img, canvas: canvas) ? circleZoom : 1.0
                                 circleLayer.image = img
                                 circleLayer.uncroppedImage = img
-                                circleLayer.zoomScale = circleZoom
+                                circleLayer.zoomScale = zoom
                                 circleLayer.stretchX = 1.0
                                 circleLayer.stretchY = 1.0
+                                perKeyZoom[key] = zoom
                             }
                             initialLayers[key] = circleLayer
                         }
+                        let firstKey = self.allCircleKeyIDs.first ?? "1"
+                        let baselineZoom = perKeyZoom[firstKey] ?? 1.0
                         self.calibration.circleOrder = self.allCircleKeyIDs
                         self.calibration.circleLayers = initialLayers
-                        self.calibration.zoomDisplayBaseline = circleZoom
-                        self.calibration.zoomScale = circleZoom
-                        self.calibration.activeCircleKey = self.allCircleKeyIDs.first
+                        self.calibration.zoomDisplayBaseline = baselineZoom
+                        self.calibration.zoomScale = baselineZoom
+                        self.calibration.activeCircleKey = firstKey
                         self.calibration.syncToActiveCircleLayer()
                         self.editAllLayers = true
                     }
