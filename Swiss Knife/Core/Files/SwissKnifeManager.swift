@@ -204,6 +204,13 @@ final class SwissKnifeManager: ObservableObject {
     func respring() {
         ExploitLog.info("SpringBoard", "Запрошен перезапуск SpringBoard (respring).")
         respringWatchdog?.cancel()
+        // After Dopamine root there is no jailbreak bootstrap with sbreload /
+        // killall, and the WebKit respring payload is unreliable on newer iOS.
+        // With uid 0 we can signal SpringBoard directly.
+        if geteuid() == 0, SKKillProcessNamed("SpringBoard", SIGKILL) {
+            ExploitLog.success("SpringBoard", "SpringBoard остановлен напрямую (root respring).")
+            return
+        }
         showrespring = true
 
         // WebKit-полезная нагрузка не всегда приводит к перезапуску

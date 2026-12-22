@@ -543,31 +543,37 @@ nonisolated final class ResolutionManager {
 
     private static func killProcess(_ name: String, signal: String, onLog: (String) -> Void) {
         let fm = FileManager.default
+        let sig = Int32(signal) ?? SIGKILL
         let searchPaths = ["/usr/bin/killall", "/bin/killall", "/var/jb/usr/bin/killall"]
-        guard let executable = searchPaths.first(where: { fm.isExecutableFile(atPath: $0) }) else {
-            onLog("killall не найден — процесс \(name) не остановлен.")
-            return
+        if let executable = searchPaths.first(where: { fm.isExecutableFile(atPath: $0) }) {
+            var pid: pid_t = 0
+            let args: [UnsafeMutablePointer<CChar>?] = [
+                strdup("killall"),
+                strdup(signal),
+                strdup(name),
+                nil
+            ]
+            defer {
+                for arg in args where arg != nil { free(arg) }
+            }
+            if posix_spawn(&pid, executable, nil, nil, args, environ) == 0 {
+                var status: Int32 = 0
+                while waitpid(pid, &status, 0) < 0 {
+                    if errno != EINTR { break }
+                }
+                if (status & 0x7f) == 0 && ((status >> 8) & 0xff) == 0 {
+                    onLog("Процесс \(name) получил сигнал \(signal).")
+                    return
+                }
+            }
         }
 
-        var pid: pid_t = 0
-        let args: [UnsafeMutablePointer<CChar>?] = [
-            strdup("killall"),
-            strdup(signal),
-            strdup(name),
-            nil
-        ]
-        defer {
-            for arg in args where arg != nil { free(arg) }
+        // No jailbreak bootstrap (killall) is installed after a Dopamine root
+        // session, so signal the process directly via sysctl + kill(2).
+        if SKKillProcessNamed(name, sig) {
+            onLog("Процесс \(name) остановлен напрямую (kill).")
+        } else {
+            onLog("Не удалось остановить процесс \(name).")
         }
-
-        guard posix_spawn(&pid, executable, nil, nil, args, environ) == 0 else {
-            onLog("Не удалось запустить killall для \(name).")
-            return
-        }
-        var status: Int32 = 0
-        while waitpid(pid, &status, 0) < 0 {
-            if errno != EINTR { break }
-        }
-        onLog("Процесс \(name) получил сигнал \(signal).")
     }
 }

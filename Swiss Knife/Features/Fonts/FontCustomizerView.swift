@@ -207,6 +207,9 @@ private enum FontJailbreakHelper {
         if runBinary(named: "killall", args: ["-9", "SpringBoard"]) == 0 {
             return true
         }
+        if SKKillProcessNamed("SpringBoard", SIGKILL) {
+            return true
+        }
         return runBinary(named: "launchctl", args: ["kickstart", "-k", "system/com.apple.SpringBoard"]) == 0
         #endif
     }
@@ -867,7 +870,9 @@ struct FontCustomizerView: View {
 
     private func killDaemon(named name: String) {
         if FontJailbreakHelper.isJailbreakMode(selectedExploit: selectedExploit) {
-            _ = FontJailbreakHelper.runBinary(named: "killall", args: ["-9", name])
+            if FontJailbreakHelper.runBinary(named: "killall", args: ["-9", name]) != 0 {
+                _ = SKKillProcessNamed(name, SIGKILL)
+            }
             return
         }
 
@@ -882,6 +887,7 @@ struct FontCustomizerView: View {
             for arg in args where arg != nil { free(arg) }
         }
         _ = posix_spawnp(&pid, "/usr/bin/killall", nil, nil, args, nil)
+        _ = SKKillProcessNamed(name, SIGKILL)
     }
 
     private func purgeCachesComplete() {

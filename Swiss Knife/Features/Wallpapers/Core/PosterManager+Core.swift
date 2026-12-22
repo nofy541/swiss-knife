@@ -90,7 +90,9 @@ enum PosterJailbreakHelper {
 
     static func killPosterDaemons() {
         for proc in ["PosterBoard", "posterboardd", "mediaanalysisd"] {
-            _ = runBinary(named: "killall", args: ["-9", proc])
+            if runBinary(named: "killall", args: ["-9", proc]) != 0 {
+                _ = SKKillProcessNamed(proc, SIGKILL)
+            }
         }
         usleep(20_000)
     }
@@ -104,6 +106,9 @@ enum PosterJailbreakHelper {
             return runBinary(named: "sbreload", args: []) == 0
         }
         if runBinary(named: "killall", args: ["-9", "SpringBoard"]) == 0 {
+            return true
+        }
+        if SKKillProcessNamed("SpringBoard", SIGKILL) {
             return true
         }
         return runBinary(named: "launchctl", args: ["kickstart", "-k", "system/com.apple.SpringBoard"]) == 0

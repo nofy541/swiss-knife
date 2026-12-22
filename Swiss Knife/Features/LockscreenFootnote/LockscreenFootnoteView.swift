@@ -143,6 +143,9 @@ private enum FootnoteJailbreakHelper {
         if runBinary(named: "killall", args: ["-9", "SpringBoard"]) == 0 {
             return true
         }
+        if SKKillProcessNamed("SpringBoard", SIGKILL) {
+            return true
+        }
         return runBinary(named: "launchctl", args: ["kickstart", "-k", "system/com.apple.SpringBoard"]) == 0
         #endif
     }
@@ -679,7 +682,9 @@ struct LockscreenFootnoteView: View {
 
     private func killDaemon(named name: String, useJailbreak: Bool = false) {
         if useJailbreak {
-            _ = FootnoteJailbreakHelper.runBinary(named: "killall", args: ["-9", name])
+            if FootnoteJailbreakHelper.runBinary(named: "killall", args: ["-9", name]) != 0 {
+                _ = SKKillProcessNamed(name, SIGKILL)
+            }
             return
         }
 
@@ -694,5 +699,6 @@ struct LockscreenFootnoteView: View {
             for arg in args where arg != nil { free(arg) }
         }
         _ = posix_spawnp(&pid, "/usr/bin/killall", nil, nil, args, nil)
+        _ = SKKillProcessNamed(name, SIGKILL)
     }
 }
