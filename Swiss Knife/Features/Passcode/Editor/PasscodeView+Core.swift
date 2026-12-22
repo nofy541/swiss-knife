@@ -509,8 +509,13 @@ struct PasscodeView: View {
 
             let canvas = await MainActor.run { previewCanvasSize }
             let zeroData = extracted["0"]
-            let isWideZeroTheme = zeroData != nil && hasContentInTop10Pixels(data: zeroData!)
             let zImg = zeroData.flatMap { UIImage(data: $0) }
+            let isWideZeroTheme = isWideZeroTheme(
+                zeroData: zeroData,
+                zeroImage: zImg,
+                canvas: canvas,
+                forceWideZero: false
+            )
             let assembled: UIImage? = (isWideZeroTheme && zImg != nil)
                 ? assembleImportedCanvas(extracted: extracted, zeroImage: zImg, canvas: canvas, forceWideZero: false)
                 : nil

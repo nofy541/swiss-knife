@@ -144,6 +144,24 @@ extension PasscodeView {
         return archiveURL
     }
 
+    /// A wide-zero theme is either forced by the user, has a zero image whose
+    /// aspect ratio spans the bottom row, or has visible pixels outside the
+    /// centre column in the top/bottom edge strips. Relying on the edge probe
+    /// alone misclassified wide zero images with transparent padding as narrow
+    /// themes, which dropped the editor into circle mode with a tiny zero key.
+    func isWideZeroTheme(zeroData: Data?, zeroImage: UIImage?, canvas: CGSize, forceWideZero: Bool) -> Bool {
+        if forceWideZero { return true }
+        if let size = zeroImage?.size, size.height > 0 {
+            if size.width > size.height * 1.5 || size.width >= canvas.width * 0.8 {
+                return true
+            }
+        }
+        if let zeroData {
+            return hasContentInTop10Pixels(data: zeroData)
+        }
+        return false
+    }
+
     func assembleImportedCanvas(extracted: [String: Data], zeroImage: UIImage?, canvas: CGSize, forceWideZero: Bool) -> UIImage {
         let w = canvas.width / 3.0, h = canvas.height / 4.0, zeroSplitY = h * 3.0
         let format = UIGraphicsImageRendererFormat(); format.scale = zeroImage?.scale ?? 1.0; format.opaque = false
@@ -187,8 +205,13 @@ extension PasscodeView {
                     throw NSError(domain: "PasscodeThemeError", code: 402, userInfo: [NSLocalizedDescriptionKey: L("В архиве нет поддерживаемых изображений клавиш код-пароля.")])
                 }
                 let canvas = await MainActor.run { previewCanvasSize }
-                let isWideZeroTheme = forceWideZero || (zeroData != nil && self.hasContentInTop10Pixels(data: zeroData!))
                 let zImg = (zeroData ?? extracted["0"]).flatMap { UIImage(data: $0) }
+                let isWideZeroTheme = self.isWideZeroTheme(
+                    zeroData: zeroData ?? extracted["0"],
+                    zeroImage: zImg,
+                    canvas: canvas,
+                    forceWideZero: forceWideZero
+                )
                 let assembled: UIImage? = (isWideZeroTheme && (zImg != nil || forceWideZero)) ? self.assembleImportedCanvas(extracted: extracted, zeroImage: zImg, canvas: canvas, forceWideZero: forceWideZero) : nil
                 let decodedMap = Self.decodeImagesMap(from: extracted)
                 guard !decodedMap.isEmpty else {
