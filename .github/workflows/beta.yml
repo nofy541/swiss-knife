@@ -32,7 +32,11 @@ on:
 
 concurrency:
   group: beta-build
-  cancel-in-progress: true
+  # Manual/workflow_run builds cancel older beta runs, but the periodic
+  # schedule must only queue: otherwise it cancels an active beta run right
+  # after it publishes (GitHub marks it "Canceling since a higher priority
+  # waiting request for beta-build exists" even though every job succeeded).
+  cancel-in-progress: ${{ github.event_name != 'schedule' }}
 
 jobs:
   prepare:
@@ -757,7 +761,9 @@ jobs:
     # `verify` is skipped when there is nothing new to verify, so use always()
     # here; otherwise GitHub's implicit success() check skips this job even
     # though combine succeeded and pushed the beta branch.
-    if: always() && needs.combine.result == 'success'
+    # Skip the expensive IPA build when `beta` did not change (e.g. periodic
+    # schedule with no new commits/contributions).
+    if: always() && needs.combine.result == 'success' && needs.combine.outputs.has_changes == 'true'
     runs-on: macos-26-intel
     timeout-minutes: 45
     permissions:
