@@ -23,18 +23,19 @@ nonisolated enum ExploitFeature: CaseIterable {
     case wallpapers
     case fonts
     case lockscreenFootnote
+    case mobileGestalt
 }
 
 extension ExploitEngine {
-
-
     nonisolated func supports(_ feature: ExploitFeature, sandboxReady: Bool = true) -> Bool {
-        // Screen resolution settings are wired to the hotd0g engine only.
         if feature == .resolution { return self == .hotd0g || self == .jailbreak }
+        if feature == .mobileGestalt { return self == .hotd0g || self == .jailbreak }
         if self == .jailbreak { return true }
         if self == .bookRestore { return feature == .passcode }
 
         switch feature {
+        case .mobileGestalt:
+            return self == .hotd0g || self == .jailbreak
         case .resolution:
             return self == .hotd0g
         case .passcode:
@@ -73,14 +74,11 @@ extension ExploitEngine {
     }
 }
 
-
-
 enum FluidSpring {
     static let pressExpand = Animation.spring(response: 0.13, dampingFraction: 0.90, blendDuration: 0)
     static let interactive = Animation.spring(response: 0.16, dampingFraction: 1.0, blendDuration: 0)
     static let snappy = Animation.spring(response: 0.26, dampingFraction: 1.0, blendDuration: 0)
     static let smooth = Animation.spring(response: 0.36, dampingFraction: 1.0, blendDuration: 0)
-
     static let liquid = Animation.spring(response: 0.34, dampingFraction: 0.72, blendDuration: 0)
 }
 
@@ -90,7 +88,6 @@ enum Metrics {
     static let cardRadius: CGFloat = 16
     static let formRowInsets = EdgeInsets(top: 10, leading: 16, bottom: 10, trailing: 16)
 }
-
 
 func tileGradient(_ color: Color) -> LinearGradient {
     LinearGradient(
@@ -102,7 +99,6 @@ func tileGradient(_ color: Color) -> LinearGradient {
 
 struct FluidPressButtonStyle: ButtonStyle {
     var scaleAmount: CGFloat = 0.97
-
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     func makeBody(configuration: Configuration) -> some View {
@@ -115,7 +111,6 @@ struct FluidPressButtonStyle: ButtonStyle {
 
 struct AdaptivePalette {
     let isDark: Bool
-
     var accent: Color { .accentColor }
     var canvasBackground: Color { Color(.systemGroupedBackground) }
     var cardBackground: Color { Color(.secondarySystemGroupedBackground) }
@@ -126,7 +121,6 @@ typealias PasscodeFluidSpring = FluidSpring
 typealias PosterFluidSpring = FluidSpring
 typealias PasscodeFluidPressButtonStyle = FluidPressButtonStyle
 typealias PosterFluidPressButtonStyle = FluidPressButtonStyle
-
 
 struct IconTile<Glyph: View>: View {
     var tint: Color
@@ -142,8 +136,6 @@ struct IconTile<Glyph: View>: View {
         .frame(width: size, height: size)
     }
 }
-
-
 
 struct ActionRowLabel: View {
     let title: String
@@ -332,6 +324,10 @@ struct ContentView: View {
 
                     if selectedExploit?.supports(.fonts, sandboxReady: mgr.sbxready) == true {
                         fontSection
+                    }
+
+                    if selectedExploit?.supports(.mobileGestalt, sandboxReady: mgr.sbxready) == true {
+                        mobileGestaltSection
                     }
 
                     dataCenterSection
@@ -583,12 +579,9 @@ struct ContentView: View {
     private static func isJailbreakSupported() -> Bool {
         let fm = FileManager.default
 
-        // Классический jailbreak/root.
         if geteuid() == 0 || getuid() == 0 { return true }
         if fm.fileExists(atPath: "/var/jb") || fm.fileExists(atPath: "/private/var/jb") { return true }
 
-        // TrollStore / привилегированная подпись: приложение получает entitlements
-        // platform-application или no-sandbox и может обращаться к системным путям.
         if let task = SecTaskCreateFromSelf(nil) {
             for key in ["platform-application", "com.apple.private.security.no-sandbox"] {
                 if let value = SecTaskCopyValueForEntitlement(task, key as CFString, nil) as? Bool, value {
@@ -597,7 +590,6 @@ struct ContentView: View {
             }
         }
 
-        // Практическая проверка: обычное песочное приложение не может читать эти каталоги Cosmetic.
         if (try? fm.contentsOfDirectory(atPath: "/private/var/mobile/Containers/Data/Application")) != nil { return true }
         if (try? fm.contentsOfDirectory(atPath: "/private/var/mobile/Library/Preferences")) != nil { return true }
         if (try? fm.contentsOfDirectory(atPath: "/var/mobile/Containers/Data/Application")) != nil { return true }
@@ -671,7 +663,7 @@ struct ContentView: View {
             DispatchQueue.main.async {
                 self.mgr.hasOffsets = dlkc
                 self.dlingkcache = false
-                if dlkc { initializeSystemIfNeeded() }
+                if dlkc { self.initializeSystemIfNeeded() }
             }
         }
     }
@@ -891,6 +883,21 @@ struct ContentView: View {
                     title: "Системный шрифт",
                     subtitle: "Замена шрифтов интерфейса iOS",
                     systemImage: "textformat.size", tint: .orange
+                )
+            }
+        }
+    }
+
+    private var mobileGestaltSection: some View {
+        Section(header: CustomSectionHeader(title: "MobileGestalt", icon: "slider.horizontal.3")) {
+            NavigationLink {
+                GestaltEditorView()
+            } label: {
+                ActionRowLabel(
+                    title: "Gestalt Editor",
+                    subtitle: "Редактирование скрытых функций через MobileGestalt",
+                    systemImage: "slider.horizontal.3",
+                    tint: .purple
                 )
             }
         }
