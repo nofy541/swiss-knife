@@ -264,7 +264,7 @@ nonisolated enum PasscodeCombinedConstants {
         ("iPhone 16 Pro Max Black Titanium", "iphone16proBlack"),
         ("iPhone 16 Pro Max Desert Titanium", "iphone16ProDisert"),
         ("iPhone 16 Pro Max Natural Titanium", "iphone16proNatural"),
-        ("iPhone 16 Pro Max White Titanium", "iphone16proWhite"),
+        ("iPhone 16 Pro Max White Titanium", "iphone16ProWhite"),
 
 
         ("iPhone 17 Black", "iphone17Black"),

@@ -30,6 +30,7 @@ nonisolated enum ExploitFeature: CaseIterable {
 
 extension ExploitEngine {
     nonisolated func supports(_ feature: ExploitFeature, sandboxReady: Bool = true) -> Bool {
+        guard FeatureAvailability.isSupported(feature) else { return false }
         let dopamineRooted = self == .dopamine && DopamineEngine.isRooted
         if feature == .resolution { return self == .hotd0g || self == .jailbreak || dopamineRooted }
         if feature == .mobileGestalt { return self == .hotd0g || self == .jailbreak || dopamineRooted }

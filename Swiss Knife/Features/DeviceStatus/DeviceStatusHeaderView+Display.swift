@@ -58,6 +58,9 @@ extension DeviceStatusHeaderView {
         guard let firstComponent = effectiveIOSVersion.split(separator: ".").first,
               let majorVersion = Int(firstComponent) else { return nil }
         switch majorVersion {
+        case 15: return "iOS-15-Wallpaper"
+        case 16: return "iOS-16-Wallpaper"
+        case 17: return "iOS-17-Wallpaper"
         case 18: return "iOS-18-Wallpaper"
         case 26: return "iOS-26-Wallpaper"
         case 27: return "iOS-27-wallpaper"

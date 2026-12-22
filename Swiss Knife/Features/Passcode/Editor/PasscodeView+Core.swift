@@ -43,6 +43,7 @@ struct PasscodeView: View {
     @State var targetKeyForPhoto: String? = nil
     @State var showKeyPhotoPicker = false
     @State var showUnifiedPhotoPicker = false
+    @State var showChromaKeyPhotoPicker = false
     @State var isImportedPassthmMode = false
     @State var isSmallFormat = false
     @State var isBigFormat = false
@@ -691,17 +692,29 @@ struct PasscodeView: View {
                 calibration.isInteracting = false; isElasticButtonInteracting = false; pressedCircleKeyID = nil
             }
             .sheet(isPresented: $showPicker) {
-                PasscodePhotoImportSheet(calibration: calibration) { loadedImg in
+                PasscodePhotoImportSheet(calibration: calibration, mode: .direct) { loadedImg in
                     isPhotoFromGallery = true; isImportedPassthmMode = false; generatedPassthmURL = nil; addLayer(image: loadedImg)
                 }
             }
             .sheet(isPresented: $showKeyPhotoPicker) {
-                PasscodePhotoImportSheet(calibration: calibration) { loadedImg in
+                PasscodePhotoImportSheet(calibration: calibration, mode: .direct) { loadedImg in
                     if let keyID = targetKeyForPhoto { generatedPassthmURL = nil; processAndSaveCirclePhoto(image: loadedImg, for: keyID) }
                 }
             }
             .sheet(isPresented: $showUnifiedPhotoPicker) {
-                PasscodePhotoImportSheet(calibration: calibration) { loadedImg in generatedPassthmURL = nil; applyUnifiedPhotoToAllCircles(image: loadedImg) }
+                PasscodePhotoImportSheet(calibration: calibration, mode: .direct) { loadedImg in generatedPassthmURL = nil; applyUnifiedPhotoToAllCircles(image: loadedImg) }
+            }
+            .sheet(isPresented: $showChromaKeyPhotoPicker) {
+                PasscodePhotoImportSheet(calibration: calibration, mode: .chromaKey) { loadedImg in
+                    isPhotoFromGallery = true
+                    isImportedPassthmMode = false
+                    generatedPassthmURL = nil
+                    if calibration.makeCirclesEnabled {
+                        applyUnifiedPhotoToAllCircles(image: loadedImg)
+                    } else {
+                        addLayer(image: loadedImg)
+                    }
+                }
             }
             .sheet(isPresented: $showInstr) { PasscodeInstructionSheet(title: instrTitle) }
             .fileImporter(isPresented: $showFilePicker, allowedContentTypes: [UTType(filenameExtension: "passthm") ?? .zip, .zip], allowsMultipleSelection: false) { res in

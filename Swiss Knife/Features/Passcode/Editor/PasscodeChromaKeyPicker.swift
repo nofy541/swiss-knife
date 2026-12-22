@@ -616,8 +616,14 @@ private struct ChromaKeyCheckerboardView: View {
     }
 }
 
-/// Обёртка для импорта фото в редактор пароля: сначала системный пикер,
-/// после выбора — экран хромакея с пипеткой.
+nonisolated enum PasscodePhotoImportMode {
+    case direct
+    case chromaKey
+}
+
+/// Обёртка для импорта фото в редактор пароля.
+/// - `.direct`: сразу возвращает выбранное фото в редактор (работает на всех iOS).
+/// - `.chromaKey`: после выбора открывает экран удаления фона с пипеткой.
 ///
 /// Реализовано через UIKit-контейнер, а не через переключение SwiftUI-вью
 /// внутри sheet: на iOS 15/16 PHPicker как child SwiftUI иногда не заменялся
@@ -625,11 +631,13 @@ private struct ChromaKeyCheckerboardView: View {
 /// открывался.
 struct PasscodePhotoImportSheet: View {
     @ObservedObject var calibration: PasscodeCalibrationModel
+    var mode: PasscodePhotoImportMode = .direct
     var onImageLoaded: (UIImage) -> Void
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         PasscodePhotoImportController(
+            mode: mode,
             onImageLoaded: { image in
                 dismiss()
                 onImageLoaded(image)
@@ -643,11 +651,13 @@ struct PasscodePhotoImportSheet: View {
 }
 
 private struct PasscodePhotoImportController: UIViewControllerRepresentable {
+    let mode: PasscodePhotoImportMode
     let onImageLoaded: (UIImage) -> Void
     let onCancel: () -> Void
 
     func makeUIViewController(context: Context) -> PasscodePhotoImportHostController {
         let controller = PasscodePhotoImportHostController()
+        controller.mode = mode
         controller.onImageLoaded = onImageLoaded
         controller.onCancel = onCancel
         return controller
@@ -657,6 +667,7 @@ private struct PasscodePhotoImportController: UIViewControllerRepresentable {
 }
 
 final class PasscodePhotoImportHostController: UIViewController, PHPickerViewControllerDelegate {
+    var mode: PasscodePhotoImportMode = .direct
     var onImageLoaded: ((UIImage) -> Void)?
     var onCancel: (() -> Void)?
 
@@ -705,7 +716,11 @@ final class PasscodePhotoImportHostController: UIViewController, PHPickerViewCon
                 self.isLoadingImage = false
                 picker.dismiss(animated: true) {
                     if let image {
-                        self.showChromaKeyPicker(image: image)
+                        if self.mode == .chromaKey {
+                            self.showChromaKeyPicker(image: image)
+                        } else {
+                            self.onImageLoaded?(image)
+                        }
                     } else {
                         self.onCancel?()
                     }

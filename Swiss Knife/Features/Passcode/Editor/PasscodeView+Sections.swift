@@ -235,6 +235,12 @@ extension PasscodeView {
             }
 
             Button {
+                hapticThrottler.impact(lightHaptic); showChromaKeyPhotoPicker = true
+            } label: {
+                badgeRowLabel("Удалить фон (хромакей)", icon: "scissors", tint: .pink)
+            }
+
+            Button {
                 hapticThrottler.impact(lightHaptic); let targetMode = !calibration.makeCirclesEnabled
                 withAnimation(PasscodeFluidSpring.smooth) { performResetSelection(); calibration.makeCirclesEnabled = targetMode; if targetMode { calibration.setupInitialCircles(keyIDs: allCircleKeyIDs) } }
                 if targetMode { updateCirclePreview() } else { updatePreview() }
