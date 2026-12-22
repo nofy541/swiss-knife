@@ -1021,6 +1021,11 @@ struct ContentView: View {
 
         DispatchQueue.global(qos: .userInitiated).async {
             let result = DopamineEngine.run()
+            if case .success = result {
+                // Root-owned app data (including Gestalt backups) would not be
+                // writable after returning to the normal mobile uid.
+                AppStoragePermissions.repairIfRoot()
+            }
             DispatchQueue.main.async {
                 self.dopamineBusy = false
                 switch result {

@@ -62,6 +62,11 @@ struct SwissKnifeApp: App {
                 }
                 .onAppear {
                     initializeKernelSubsystems()
+                    if geteuid() == 0 {
+                        DispatchQueue.global(qos: .utility).async {
+                            AppStoragePermissions.repairIfRoot()
+                        }
+                    }
                 }
                 .onOpenURL { url in
                     if url.scheme?.lowercased() == "swissknife" {
