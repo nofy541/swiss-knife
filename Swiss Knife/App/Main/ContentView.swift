@@ -256,6 +256,9 @@ struct ContentView: View {
     @State private var kfdReady: Bool = false
     @State private var kfdBusy: Bool = false
     @State private var kfdErrorMessage: String? = nil
+    @State private var mdcBusy: Bool = false
+    @State private var mdcReady: Bool = false
+    @State private var mdcErrorMessage: String? = nil
     @State private var dopamineSupported: Bool = false
     @State private var dopamineBusy: Bool = false
     @State private var dopamineErrorMessage: String? = nil
@@ -317,6 +320,10 @@ struct ContentView: View {
 
                     if selectedExploit == .kfd {
                         kfdStatusSection
+                    }
+
+                    if selectedExploit == .macDirtyCow {
+                        mdcControlSection
                     }
 
                     if selectedExploit == .dopamine {
@@ -865,6 +872,74 @@ struct ContentView: View {
         }
     }
 
+    private var mdcControlSection: some View {
+        Section {
+            ActionRowLabel(
+                title: mdcReady ? "MacDirtyCow запущен" : "MacDirtyCow готов к запуску",
+                subtitle: mdcReady
+                    ? "Доступ к системным файлам открыт: можно применять твики и темы"
+                    : "Нажмите «Запустить эксплойт», чтобы открыть доступ к системным файлам",
+                systemImage: mdcReady ? "checkmark.shield.fill" : "play.shield.fill",
+                tint: mdcReady ? .green : .orange,
+                titleColor: mdcReady ? .green : .primary,
+                isBusy: mdcBusy
+            )
+
+            if let mdcErrorMessage, !mdcErrorMessage.isEmpty {
+                Text(mdcErrorMessage)
+                    .font(.footnote)
+                    .foregroundColor(.red)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
+            Button(action: startMDC) {
+                ActionRowLabel(
+                    title: mdcReady ? "Эксплойт уже запущен" : "Запустить эксплойт",
+                    subtitle: "CVE-2022-46689 · патч tccd и доступ к системным файлам",
+                    systemImage: mdcReady ? "checkmark.circle.fill" : "play.circle.fill",
+                    tint: mdcReady ? .green : .accentColor
+                )
+            }
+            .disabled(mdcBusy || mdcReady)
+
+            NavigationLink(destination: MDCTweaksView(mgr: mgr)) {
+                ActionRowLabel(
+                    title: "Твики SpringBoard",
+                    subtitle: "Dock, фон модулей, Медиатека и баннеры уведомлений",
+                    systemImage: "slider.horizontal.3",
+                    tint: .purple
+                )
+            }
+        } header: {
+            CustomSectionHeader(title: "MacDirtyCow", icon: "wrench.and.screwdriver")
+        } footer: {
+            Text(L("MacDirtyCow работает на iOS 15.0–16.1.2. После применения твиков перезагрузите SpringBoard; выключение переключателя возвращает оригинальные файлы."))
+        }
+    }
+
+    private func startMDC() {
+        guard !mdcBusy, !mdcReady else { return }
+        mdcBusy = true
+        mdcErrorMessage = nil
+        ExploitLog.info("MacDirtyCow", "Ручной запуск эксплойта из главного экрана.")
+        DispatchQueue.global(qos: .userInitiated).async {
+            grant_full_disk_access { error in
+                DispatchQueue.main.async {
+                    self.mdcBusy = false
+                    if let error {
+                        self.mdcReady = false
+                        self.mdcErrorMessage = error.localizedDescription
+                        ExploitLog.failure("MacDirtyCow", "grant_full_disk_access", error: error)
+                    } else {
+                        self.mdcReady = true
+                        self.mdcErrorMessage = nil
+                        ExploitLog.success("MacDirtyCow", "Эксплойт запущен, доступ к системным файлам открыт.")
+                    }
+                }
+            }
+        }
+    }
+
     private var dopamineControlSection: some View {
         Section {
             ActionRowLabel(
@@ -959,7 +1034,7 @@ struct ContentView: View {
             title: isJailbreakResolution ? "Кастомное разрешение" : "Разрешение экрана",
             icon: "rectangle.dashed"
         )) {
-            NavigationLink { ResolutionView() } label: {
+            NavigationLink { ResolutionView(mgr: mgr) } label: {
                 ActionRowLabel(
                     title: isJailbreakResolution ? "Кастомное разрешение" : "Настройка разрешения",
                     subtitle: "Пресеты дисплеев и ручной ввод ширины и высоты",

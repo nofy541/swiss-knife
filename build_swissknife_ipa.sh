@@ -70,6 +70,13 @@ xattr -cr "$STAGE_DIR/Payload"
 find "$STAGE_DIR/Payload" -name ".DS_Store" -delete
 find "$STAGE_DIR/Payload" -name "._*" -delete
 
+# Bundle original SpringBoard materials so MacDirtyCow tweaks can be reverted.
+if [ -d "$PROJECT_DIR/OverwriteFiles" ]; then
+  rm -rf "$APP_PATH/OverwriteFiles"
+  cp -R "$PROJECT_DIR/OverwriteFiles" "$APP_PATH/OverwriteFiles"
+  xattr -cr "$APP_PATH/OverwriteFiles"
+fi
+
 # Bundle the Dopamine runtime (libjailbreak / XPF / ChOma + exploit frameworks).
 # The exploit frameworks look for libjailbreak.dylib next to the main binary.
 RUNTIME_SRC="$PROJECT_DIR/DopamineRuntime"
