@@ -64,7 +64,11 @@ struct SwissKnifeApp: App {
                     initializeKernelSubsystems()
                 }
                 .onOpenURL { url in
-                    handleIncomingFile(url)
+                    if url.scheme?.lowercased() == "swissknife" {
+                        _ = PresetManager.shared.handleDeepLink(url)
+                    } else {
+                        handleIncomingFile(url)
+                    }
                 }
 
                 .onChange(of: scenePhase) { newPhase in
@@ -150,6 +154,31 @@ private extension SwissKnifeApp {
 
     func handleIncomingFile(_ url: URL) {
         let ext = url.pathExtension.lowercased()
+        if ext == "swissprofile" {
+            let accessing = url.startAccessingSecurityScopedResource()
+            let documentsDir = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first!
+            let destinationURL = documentsDir.appendingPathComponent(url.lastPathComponent)
+            try? FileManager.default.removeItem(at: destinationURL)
+            do {
+                try FileManager.default.copyItem(at: url, to: destinationURL)
+            } catch {
+                if let data = try? Data(contentsOf: url), !data.isEmpty {
+                    try? data.write(to: destinationURL, options: [.atomic])
+                }
+            }
+            if accessing { url.stopAccessingSecurityScopedResource() }
+
+            _Concurrency.Task { @MainActor in
+                do {
+                    let profile = try await PresetManager.shared.importProfileFile(from: destinationURL)
+                    PresetManager.shared.notice = L("Импортирован пресет «%@».", profile.name)
+                } catch {
+                    PresetManager.shared.errorMessage = L("Не удалось импортировать пресет: %@", error.localizedDescription)
+                }
+                NotificationCenter.default.post(name: .swissKnifeOpenPresets, object: nil)
+            }
+            return
+        }
         if ext == "passthm" || ext == "tendies" {
             let accessing = url.startAccessingSecurityScopedResource()
             defer { if accessing { url.stopAccessingSecurityScopedResource() } }

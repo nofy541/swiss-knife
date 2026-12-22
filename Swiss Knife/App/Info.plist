@@ -37,6 +37,16 @@
 				<string>com.werpon.swissknife.tendies</string>
 			</array>
 		</dict>
+		<dict>
+			<key>CFBundleTypeName</key>
+			<string>Swiss Knife Preset</string>
+			<key>LSHandlerRank</key>
+			<string>Owner</string>
+			<key>LSItemContentTypes</key>
+			<array>
+				<string>com.werpon.swissknife.swissprofile</string>
+			</array>
+		</dict>
 	</array>
 	<key>CFBundleLocalizations</key>
 	<array>
@@ -188,6 +198,29 @@
 				<key>public.mime-type</key>
 				<array>
 					<string>application/x-tendies</string>
+				</array>
+			</dict>
+		</dict>
+		<dict>
+			<key>UTTypeConformsTo</key>
+			<array>
+				<string>com.pkware.zip-archive</string>
+			</array>
+			<key>UTTypeDescription</key>
+			<string>Swiss Knife Preset</string>
+			<key>UTTypeIconFiles</key>
+			<array/>
+			<key>UTTypeIdentifier</key>
+			<string>com.werpon.swissknife.swissprofile</string>
+			<key>UTTypeTagSpecification</key>
+			<dict>
+				<key>public.filename-extension</key>
+				<array>
+					<string>swissprofile</string>
+				</array>
+				<key>public.mime-type</key>
+				<array>
+					<string>application/x-swissprofile</string>
 				</array>
 			</dict>
 		</dict>

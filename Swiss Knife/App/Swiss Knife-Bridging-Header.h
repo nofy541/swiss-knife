@@ -43,6 +43,7 @@ CFTypeRef _Nullable SecTaskCopyValueForEntitlement(SecTaskRef _Nonnull task, CFS
 #import "../Exploits/Hotd0g/Hotd0gShim.h"
 #import "../Exploits/KFD/KFDEngineBridge.h"
 #import "../Exploits/Dopamine/DopamineBridge.h"
+#import "../Exploits/Hotd0g/CacheTokenAccess.h"
 #import "../Core/System/ProcessKiller.h"
 #import "../Exploits/BookRestore/BookRestoreBridge.h"
 

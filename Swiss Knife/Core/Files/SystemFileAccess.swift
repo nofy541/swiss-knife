@@ -2,7 +2,7 @@ import Foundation
 
 
 
-enum SystemFileAccess {
+nonisolated enum SystemFileAccess {
     static func withAccess<T>(
         engine: ExploitEngine,
         targetPath: String,
@@ -30,7 +30,8 @@ enum SystemFileAccess {
         data: Data,
         targetPath: String,
         accessPath: String? = nil,
-        createIfMissing: Bool = false
+        createIfMissing: Bool = false,
+        engine: ExploitEngine? = nil
     ) throws {
         let writePath = accessPath ?? targetPath
         let fm = FileManager.default
@@ -49,7 +50,13 @@ enum SystemFileAccess {
             )
         }
 
-        try PasscodeThemeManager.replaceExistingFile(data: data, at: writePath)
+        if engine == .macDirtyCow {
+            // MacDirtyCow can only overwrite an existing file in place and
+            // never changes its length; restoring a snapshot follows the same rule.
+            try MDC.overwriteFile(at: writePath, with: data)
+        } else {
+            try PasscodeThemeManager.replaceExistingFile(data: data, at: writePath)
+        }
         guard let written = try? Data(contentsOf: URL(fileURLWithPath: writePath)), written == data else {
             throw NSError(
                 domain: "SwissKnife.SystemFileAccess",

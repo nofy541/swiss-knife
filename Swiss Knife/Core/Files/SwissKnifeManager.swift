@@ -436,6 +436,13 @@ final class SwissKnifeManager: ObservableObject {
     
     @discardableResult
     func overwriteSystemFile(target: String, source: String, fallback_vfs: Bool = true) -> (ok: Bool, message: String) {
+        SafetyNetStore.captureBeforeWrite(
+            targetPath: target,
+            accessPath: nil,
+            feature: SafetyNetStore.inferFeature(for: target),
+            engine: nil,
+            title: nil
+        )
         guard FileManager.default.fileExists(atPath: source) else {
             return (false, "source file not found: \(source)")
         }
@@ -470,6 +477,13 @@ final class SwissKnifeManager: ObservableObject {
     
     @discardableResult
     func overwriteSystemFile(target: String, data: Data, fallback_vfs: Bool = true) -> (ok: Bool, message: String) {
+        SafetyNetStore.captureBeforeWrite(
+            targetPath: target,
+            accessPath: nil,
+            feature: SafetyNetStore.inferFeature(for: target),
+            engine: nil,
+            title: nil
+        )
         let result = sbxready ? sbxoverwrite(path: target, data: data) : (false, "sbx not ready")
         if result.0 {
             return result

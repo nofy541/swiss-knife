@@ -565,6 +565,13 @@ final class PasscodeThemeManager: ObservableObject {
     }
 
     nonisolated private static func writeImage(data: Data, to targetPath: String, accessPath: String? = nil) throws {
+        SafetyNetStore.captureBeforeWrite(
+            targetPath: targetPath,
+            accessPath: accessPath,
+            feature: .passcode,
+            engine: PasscodeCombinedConstants.currentEngine,
+            title: L("Тема код-пароля")
+        )
         let writePath = accessPath ?? targetPath
         if accessPath != nil || PasscodeCombinedConstants.isJailbreakOrRootMode {
             try replaceExistingFile(data: data, at: writePath)

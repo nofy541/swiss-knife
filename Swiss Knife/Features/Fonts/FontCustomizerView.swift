@@ -5,7 +5,7 @@ import UniformTypeIdentifiers
 
 
 
-private enum FontJailbreakHelper {
+enum FontJailbreakHelper {
     static var hasRootPrivileges: Bool { geteuid() == 0 }
 
     /// На устройстве/в окружении уже есть джейлбрейк или root-права.
@@ -284,6 +284,13 @@ struct FontCustomizerView: View {
     /// могло вернуть штатный шрифт iOS. Файлы-переопределения в
     /// /var/mobile/Library/Fonts не бэкапятся — они просто удаляются.
     private func backupSystemFontIfNeeded(_ path: String) {
+        SafetyNetStore.captureBeforeWrite(
+            targetPath: path,
+            accessPath: path,
+            feature: .fonts,
+            engine: nil,
+            title: L("Системный шрифт")
+        )
         let fm = FileManager.default
         let backupURL = fontBackupURL(for: path)
         if fm.fileExists(atPath: backupURL.path) { return }
@@ -423,6 +430,7 @@ struct FontCustomizerView: View {
                         userInfo: [NSLocalizedDescriptionKey: L("Нужен корректный шрифт TrueType или OpenType с таблицей name. WOFF/WOFF2, TTC и повреждённые файлы не применяются.")]
                     )
                 }
+                PresetAssetStore.saveCurrentFont(data: rawData, fileExtension: url.pathExtension)
                 let patchedData = FontPatcher.patch(data: rawData)
 
                 if useJailbreak {

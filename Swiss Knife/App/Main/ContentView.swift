@@ -241,6 +241,7 @@ struct ContentView: View {
 
     @State private var hasAppGroup: Bool = false
     @State private var activeNavigationRoute: ActiveRoute? = nil
+    @State private var showPresetsSheet: Bool = false
 
     enum ActiveRoute: Hashable {
         case passcode
@@ -362,6 +363,8 @@ struct ContentView: View {
 
                     dataCenterSection
 
+                    safetyAndPresetsSection
+
                     actionsSection
 
                     systemLogsSection
@@ -419,6 +422,15 @@ struct ContentView: View {
             }
         }
         .navigationViewStyle(.stack)
+        .onReceive(NotificationCenter.default.publisher(for: .swissKnifeOpenPresets)) { _ in
+            showPresetsSheet = true
+        }
+        .sheet(isPresented: $showPresetsSheet) {
+            NavigationView {
+                PresetsView(mgr: mgr)
+            }
+            .navigationViewStyle(.stack)
+        }
     }
 
     private func recomputeEnginesAsync() {
@@ -1127,6 +1139,27 @@ struct ContentView: View {
                     subtitle: "Темы, обои, резервные копии и управление хранилищем",
                     systemImage: "tray.full.fill",
                     tint: .pink
+                )
+            }
+        }
+    }
+
+    private var safetyAndPresetsSection: some View {
+        Section(header: CustomSectionHeader(title: "Защита и профили", icon: "shield.lefthalf.filled")) {
+            NavigationLink { SafetyNetView(mgr: mgr) } label: {
+                ActionRowLabel(
+                    title: "Safety Net — откат изменений",
+                    subtitle: "Снимки оригиналов, автоматический откат всех твиков и проверка состояния",
+                    systemImage: "arrow.uturn.backward.circle.fill",
+                    tint: .green
+                )
+            }
+            NavigationLink { PresetsView(mgr: mgr) } label: {
+                ActionRowLabel(
+                    title: "Пресеты и профили",
+                    subtitle: "Сохранить набор настроек и файлов, применить одной кнопкой, поделиться по ссылке или QR",
+                    systemImage: "square.stack.3d.up.fill",
+                    tint: .blue
                 )
             }
         }
