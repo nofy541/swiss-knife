@@ -18,6 +18,7 @@ Per-component license files are kept next to the relevant code:
 | hotd0g | GPL-3.0-or-later | [`Swiss Knife/Exploits/Hotd0g/LICENSE`](Swiss%20Knife/Exploits/Hotd0g/LICENSE) |
 | BookRestore | AGPL-3.0 | [`Swiss Knife/Exploits/BookRestore/AGPL-3.0.txt`](Swiss%20Knife/Exploits/BookRestore/AGPL-3.0.txt) |
 | libkfd | MIT | [`Swiss Knife/Exploits/KFD/libkfd.h`](Swiss%20Knife/Exploits/KFD/libkfd.h) |
+| Dopamine runtime (libjailbreak, XPF, ChOma, ClearSword, DarkSword, Titan, kfd, momentarius, dmaFail, badRecovery, weightBufs, multicast_bytecopy) | MIT | [`DopamineRuntime/LICENSE.md`](DopamineRuntime/LICENSE.md) |
 | ChOma, XPF, RootHideManagerApp, libgrabkernel2 | MIT | [`Swiss Knife/Vendor/PartyUI/licenses/`](Swiss%20Knife/Vendor/PartyUI/licenses/) |
 
 Detailed per-component notices:

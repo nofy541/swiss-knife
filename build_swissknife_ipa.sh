@@ -70,6 +70,24 @@ xattr -cr "$STAGE_DIR/Payload"
 find "$STAGE_DIR/Payload" -name ".DS_Store" -delete
 find "$STAGE_DIR/Payload" -name "._*" -delete
 
+# Bundle the Dopamine runtime (libjailbreak / XPF / ChOma + exploit frameworks).
+# The exploit frameworks look for libjailbreak.dylib next to the main binary.
+RUNTIME_SRC="$PROJECT_DIR/DopamineRuntime"
+if [ -d "$RUNTIME_SRC" ]; then
+  cp "$RUNTIME_SRC/libchoma.dylib" "$RUNTIME_SRC/libjailbreak.dylib" "$RUNTIME_SRC/libxpf.dylib" "$APP_PATH/"
+  cp -R "$RUNTIME_SRC"/Frameworks/*.framework "$APP_PATH/Frameworks/"
+  xattr -cr "$APP_PATH/Frameworks" "$APP_PATH/libchoma.dylib" "$APP_PATH/libjailbreak.dylib" "$APP_PATH/libxpf.dylib"
+  find "$APP_PATH/Frameworks" -name ".DS_Store" -delete
+  find "$APP_PATH/Frameworks" -name "._*" -delete
+  for f in "$APP_PATH/libchoma.dylib" "$APP_PATH/libjailbreak.dylib" "$APP_PATH/libxpf.dylib"; do
+    codesign -f -s - "$f"
+  done
+  for fw in "$APP_PATH"/Frameworks/*.framework; do
+    [ -d "$fw" ] || continue
+    codesign -f -s - "$fw"
+  done
+fi
+
 codesign -f -s - --entitlements "$ENTITLEMENTS" "$APP_PATH/Frameworks/libgrabkernel2.dylib"
 codesign -f -s - --entitlements "$ENTITLEMENTS" "$APP_PATH/Frameworks/libxpf.dylib"
 codesign -f -s - --entitlements "$ENTITLEMENTS" "$APP_PATH"

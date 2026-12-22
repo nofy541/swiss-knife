@@ -33,6 +33,7 @@ extension DeviceStatusHeaderView {
         case .kfd: return "KFD"
         case .posterRestore: return "PosterRestore · Beta"
         case .jailbreak: return "SwissCore"
+        case .dopamine: return "Dopamine"
         }
     }
 
@@ -49,6 +50,7 @@ extension DeviceStatusHeaderView {
         case .kfd: return "iOS 16.1.2 – 16.6"
         case .posterRestore: return "iOS 16.0 – 26.1"
         case .jailbreak: return "iOS 15.0 – 27.3"
+        case .dopamine: return "iOS 15.0 – 26.0.1 (по устройству)"
         }
     }
 

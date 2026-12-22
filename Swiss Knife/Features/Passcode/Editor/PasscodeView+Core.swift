@@ -527,7 +527,6 @@ struct PasscodeView: View {
                     self.redoStack.removeAll()
                     self.isImportedPassthmMode = (assembled == nil)
                     self.isSmallFormat = false
-                    let currentZoom: CGFloat = 1.0
                     if let assembled {
                         let newLayer = CanvasLayer(image: assembled, uncroppedImage: assembled)
                         self.calibration.layers = [newLayer]
@@ -536,9 +535,12 @@ struct PasscodeView: View {
                         self.calibration.isNarrowZeroMode = false
                         self.calibration.lastProcessed = assembled
                         self.calibration.makeCirclesEnabled = false
-                        self.calibration.zoomScale = currentZoom
                         self.calibration.reset()
                     } else {
+                        // Raw TelephonyUI images are fitted into the 55pt circle slot by
+                        // the renderer. Compensate that fit (≈1.25×), exactly like
+                        // convertToCirclesMode() from "Нарезать на кружочки".
+                        let circleZoom = self.circleFitCompensationZoom
                         self.calibration.layers.removeAll()
                         self.calibration.activeLayerId = nil
                         self.calibration.rawOriginalImage = nil
@@ -547,14 +549,13 @@ struct PasscodeView: View {
                         self.calibration.isNarrowZeroMode = true
                         self.calibration.makeCirclesEnabled = true
                         self.calibration.isUnifiedCirclesMode = false
-                        self.calibration.zoomScale = currentZoom
                         var initialLayers: [String: CircleCanvasLayer] = [:]
                         for key in self.allCircleKeyIDs {
                             var circleLayer = CircleCanvasLayer(keyID: key)
                             if let img = decodedMap[key] {
                                 circleLayer.image = img
                                 circleLayer.uncroppedImage = img
-                                circleLayer.zoomScale = currentZoom
+                                circleLayer.zoomScale = circleZoom
                                 circleLayer.stretchX = 1.0
                                 circleLayer.stretchY = 1.0
                             }
@@ -562,6 +563,8 @@ struct PasscodeView: View {
                         }
                         self.calibration.circleOrder = self.allCircleKeyIDs
                         self.calibration.circleLayers = initialLayers
+                        self.calibration.zoomDisplayBaseline = circleZoom
+                        self.calibration.zoomScale = circleZoom
                         self.calibration.activeCircleKey = self.allCircleKeyIDs.first
                         self.calibration.syncToActiveCircleLayer()
                         self.editAllLayers = true

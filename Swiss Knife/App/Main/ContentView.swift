@@ -14,6 +14,7 @@ nonisolated enum ExploitEngine: String, CaseIterable, Identifiable {
     case sparseRestore = "SparseRestore"
     case bookRestore = "BookRestore"
     case posterRestore = "PosterRestore"
+    case dopamine = "Dopamine"
     var id: String { self.rawValue }
 }
 
@@ -29,9 +30,11 @@ nonisolated enum ExploitFeature: CaseIterable {
 
 extension ExploitEngine {
     nonisolated func supports(_ feature: ExploitFeature, sandboxReady: Bool = true) -> Bool {
-        if feature == .resolution { return self == .hotd0g || self == .jailbreak }
-        if feature == .mobileGestalt { return self == .hotd0g || self == .jailbreak }
+        let dopamineRooted = self == .dopamine && DopamineEngine.isRooted
+        if feature == .resolution { return self == .hotd0g || self == .jailbreak || dopamineRooted }
+        if feature == .mobileGestalt { return self == .hotd0g || self == .jailbreak || dopamineRooted }
         if self == .jailbreak { return true }
+        if self == .dopamine { return dopamineRooted }
         if self == .bookRestore { return feature == .passcode }
 
         switch feature {
@@ -43,35 +46,35 @@ extension ExploitEngine {
             switch self {
             case .darkSword, .airlift, .sparseRestore, .macDirtyCow, .hotd0g, .kfd:
                 return true
-            case .escape, .worseQuery, .bookRestore, .posterRestore, .jailbreak:
+            case .escape, .worseQuery, .bookRestore, .posterRestore, .jailbreak, .dopamine:
                 return false
             }
         case .wallpapers:
             switch self {
             case .darkSword, .airlift, .escape, .worseQuery, .hotd0g, .posterRestore:
                 return true
-            case .sparseRestore, .bookRestore, .macDirtyCow, .kfd, .jailbreak:
+            case .sparseRestore, .bookRestore, .macDirtyCow, .kfd, .jailbreak, .dopamine:
                 return false
             }
         case .fonts:
             switch self {
             case .darkSword, .macDirtyCow, .kfd:
                 return true
-            case .airlift, .sparseRestore, .bookRestore, .escape, .worseQuery, .hotd0g, .posterRestore, .jailbreak:
+            case .airlift, .sparseRestore, .bookRestore, .escape, .worseQuery, .hotd0g, .posterRestore, .jailbreak, .dopamine:
                 return false
             }
         case .lockscreenFootnote:
             switch self {
             case .darkSword, .kfd, .macDirtyCow:
                 return true
-            case .airlift, .sparseRestore, .bookRestore, .escape, .worseQuery, .hotd0g, .posterRestore, .jailbreak:
+            case .airlift, .sparseRestore, .bookRestore, .escape, .worseQuery, .hotd0g, .posterRestore, .jailbreak, .dopamine:
                 return false
             }
         case .walletCard:
             switch self {
             case .hotd0g:
                 return true
-            case .darkSword, .macDirtyCow, .kfd, .escape, .worseQuery, .airlift, .sparseRestore, .bookRestore, .posterRestore, .jailbreak:
+            case .darkSword, .macDirtyCow, .kfd, .escape, .worseQuery, .airlift, .sparseRestore, .bookRestore, .posterRestore, .jailbreak, .dopamine:
                 return false
             }
         }
@@ -253,6 +256,10 @@ struct ContentView: View {
     @State private var kfdReady: Bool = false
     @State private var kfdBusy: Bool = false
     @State private var kfdErrorMessage: String? = nil
+    @State private var dopamineSupported: Bool = false
+    @State private var dopamineBusy: Bool = false
+    @State private var dopamineErrorMessage: String? = nil
+    @State private var dopamineLog: String? = nil
 
     private var activeEngines: [ExploitEngine] {
         unlockAllExploits ? ExploitEngine.allCases : cachedEngines
@@ -310,6 +317,10 @@ struct ContentView: View {
 
                     if selectedExploit == .kfd {
                         kfdStatusSection
+                    }
+
+                    if selectedExploit == .dopamine {
+                        dopamineControlSection
                     }
 
                     exploitStatusSection
@@ -432,6 +443,8 @@ struct ContentView: View {
             let kfdSupported = KFDEngine.isSupported
             if kfdSupported { engines.append(.kfd) }
             if PosterRestoreEngine.isSupported(os: os) { engines.append(.posterRestore) }
+            let dopamineSupported = DopamineEngine.isSupported
+            if dopamineSupported { engines.append(.dopamine) }
 
             let availableEngines = engines
             let finalEngines = forceUnlockAll ? ExploitEngine.allCases : availableEngines
@@ -446,6 +459,7 @@ struct ContentView: View {
                 self.cachedEngines = availableEngines
                 self.kfdSupported = kfdSupported
                 self.kfdReady = KFDEngine.isReady
+                self.dopamineSupported = dopamineSupported
                 if !finalEngines.contains(where: { $0.rawValue == self.selectedExploitRaw }),
                    let first = finalEngines.first {
                     self.selectedExploitRaw = first.rawValue
@@ -847,6 +861,99 @@ struct ContentView: View {
             DispatchQueue.main.async {
                 self.kfdReady = false
                 self.kfdBusy = false
+            }
+        }
+    }
+
+    private var dopamineControlSection: some View {
+        Section {
+            ActionRowLabel(
+                title: dopamineBusy
+                    ? "Выполнение kernel-эксплойта…"
+                    : (dopamineSupported ? "Dopamine готов к запуску" : "Dopamine не поддерживается"),
+                subtitle: dopamineSupported
+                    ? L("Эксплойт: %@ · %@", DopamineEngine.preferredExploitName ?? "—", DopamineEngine.deviceDescription)
+                    : "Нет kernel-эксплойта для этой модели, версии iOS и сборки.",
+                systemImage: dopamineBusy ? "gearshape.fill" : (dopamineSupported ? "checkmark.shield.fill" : "xmark.shield.fill"),
+                tint: dopamineSupported ? .green : .red,
+                titleColor: dopamineSupported ? .green : .primary,
+                isBusy: dopamineBusy
+            )
+
+            if !DopamineEngine.hasKernelcache {
+                Text(L("Нужен kernelcache: Настройки → Кэш ядра (Kernelcache) → Импортировать файл."))
+                    .font(.footnote)
+                    .foregroundColor(.orange)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
+            if let dopamineErrorMessage, !dopamineErrorMessage.isEmpty {
+                Text(dopamineErrorMessage)
+                    .font(.footnote)
+                    .foregroundColor(.red)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
+            if let dopamineLog, !dopamineLog.isEmpty {
+                DisclosureGroup("Журнал Dopamine") {
+                    Text(dopamineLog)
+                        .font(.caption.monospaced())
+                        .foregroundColor(.secondary)
+                        .textSelection(.enabled)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+            }
+
+            Button(action: startDopamine) {
+                ActionRowLabel(
+                    title: "Запустить Dopamine и получить Root",
+                    subtitle: "Kernel exploit → XPF offsets → root + no-sandbox + platform binary",
+                    systemImage: "play.circle.fill",
+                    tint: .accentColor
+                )
+            }
+            .disabled(dopamineBusy || !dopamineSupported || !DopamineEngine.runtimeBundled || !DopamineEngine.hasKernelcache)
+        } header: {
+            CustomSectionHeader(title: "Dopamine Root", icon: "bolt.shield")
+        } footer: {
+            Text(L("Используются kernel-эксплойты Dopamine. После успешного запуска приложение переключится в режим Root/Jailbreak, и функции станут доступны напрямую. Права действуют до перезапуска приложения."))
+        }
+    }
+
+    private func startDopamine() {
+        guard !dopamineBusy, dopamineSupported else { return }
+        guard DopamineEngine.runtimeBundled else {
+            dopamineErrorMessage = DopamineEngineError.runtimeMissing.localizedDescription
+            return
+        }
+        guard let kernelcache = DopamineEngine.kernelcachePath,
+              FileManager.default.fileExists(atPath: kernelcache) else {
+            dopamineErrorMessage = DopamineEngineError.kernelcacheMissing.localizedDescription
+            return
+        }
+
+        dopamineBusy = true
+        dopamineErrorMessage = nil
+        dopamineLog = nil
+        ExploitLog.info("Dopamine", "Запуск kernel-эксплойта: \(DopamineEngine.preferredExploitName ?? "—").")
+
+        DispatchQueue.global(qos: .userInitiated).async {
+            let result = DopamineEngine.run(kernelcachePath: kernelcache)
+            DispatchQueue.main.async {
+                self.dopamineBusy = false
+                switch result {
+                case .success(let log):
+                    self.dopamineLog = log
+                    self.dopamineErrorMessage = nil
+                    ExploitLog.success("Dopamine", "Права root получены, переключаюсь в режим Root/Jailbreak.")
+                    if !self.cachedEngines.contains(.jailbreak) {
+                        self.cachedEngines.append(.jailbreak)
+                    }
+                    self.selectedExploitRaw = ExploitEngine.jailbreak.rawValue
+                case .failure(let error):
+                    self.dopamineErrorMessage = error.localizedDescription
+                    ExploitLog.error("Dopamine", "Запуск не удался: \(error.localizedDescription)")
+                }
             }
         }
     }

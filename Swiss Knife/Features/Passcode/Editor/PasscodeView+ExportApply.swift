@@ -233,14 +233,23 @@ extension PasscodeView {
                             self.calibration.rawOriginalImage = nil; self.calibration.lastProcessed = nil
                             self.calibration.isCustomPhotoLoaded = false; self.calibration.isNarrowZeroMode = true
                             self.calibration.makeCirclesEnabled = true; self.calibration.isUnifiedCirclesMode = false
-                        self.calibration.setupInitialCircles(keyIDs: allCircleKeyIDs)
+                            self.calibration.setupInitialCircles(keyIDs: allCircleKeyIDs)
+                            // Raw TelephonyUI key images are smaller than the circle slot.
+                            // Apply the same compensation as "Нарезать на кружочки" so
+                            // narrow-zero themes do not load visibly shrunk.
+                            let circleZoom = self.circleFitCompensationZoom
                             var initialLayers: [String: CircleCanvasLayer] = [:]
                             for key in self.allCircleKeyIDs {
                                 var circleLayer = calibration.circleLayers[key] ?? CircleCanvasLayer(keyID: key)
-                                if let img = decodedMap[key] { circleLayer.image = img; circleLayer.uncroppedImage = img; circleLayer.stretchX = 1.0; circleLayer.stretchY = 1.0 }
+                                if let img = decodedMap[key] {
+                                    circleLayer.image = img; circleLayer.uncroppedImage = img
+                                    circleLayer.zoomScale = circleZoom
+                                    circleLayer.stretchX = 1.0; circleLayer.stretchY = 1.0
+                                }
                                 initialLayers[key] = circleLayer
                             }
                             self.calibration.circleOrder = self.allCircleKeyIDs; self.calibration.circleLayers = initialLayers
+                            self.calibration.zoomDisplayBaseline = circleZoom
                             self.calibration.activeCircleKey = self.allCircleKeyIDs.first; self.calibration.syncToActiveCircleLayer()
                             self.editAllLayers = true
                         }
@@ -1018,17 +1027,24 @@ extension PasscodeView {
         isElasticButtonInteracting = false; lastImportedURL = nil; generatedPassthmURL = nil
     }
 
+    /// Circle renderer fits each cell image into the circle area. Compensate that fit
+    /// so image -> circles -> image conversions preserve the original scale and do not shrink.
+    /// On the standard 915×1148 preview canvas this is ≈1.25 (+25%).
+    var circleFitCompensationZoom: CGFloat {
+        let canvas = dynamicCanvasSize
+        let w = round(canvas.width / 3.0), h = round(canvas.height / 4.0)
+        let previewKeyW: CGFloat = 220.0 / 3.0
+        let circleDiameter = 55.0 * (w / previewKeyW)
+        let cellFillRatio = max(circleDiameter / w, circleDiameter / h)
+        return cellFillRatio > 0 ? 1.0 / cellFillRatio : 1.0
+    }
+
     func convertToCirclesMode() {
         guard let renderedImg = calibration.rawOriginalImage ?? calibration.lastProcessed else { return }
         undoStack.removeAll(); redoStack.removeAll()
         var initialLayers: [String: CircleCanvasLayer] = [:], canvas = dynamicCanvasSize
         let w = round(canvas.width / 3.0), h = round(canvas.height / 4.0), format = UIGraphicsImageRendererFormat(); format.scale = 1.0; format.opaque = false
-        // Circle renderer fits each cell image into the circle area. Compensate that fit
-        // so image -> circles -> image conversions preserve the original scale and do not shrink.
-        let previewKeyW: CGFloat = 220.0 / 3.0
-        let circleDiameter = 55.0 * (w / previewKeyW)
-        let cellFillRatio = max(circleDiameter / w, circleDiameter / h)
-        let baseZoom = cellFillRatio > 0 ? 1.0 / cellFillRatio : 1.0
+        let baseZoom = circleFitCompensationZoom
 
         for keyID in allCircleKeyIDs {
             var circleLayer = CircleCanvasLayer(keyID: keyID)

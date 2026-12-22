@@ -362,7 +362,9 @@ extension PasscodeView {
             if calibration.makeCirclesEnabled && isImportedPassthmMode {
                 Toggle("Формат small", isOn: $isSmallFormat).font(.subheadline).tintCompat(theme.accent).padding(.vertical, 2)
                     .compatibleOnChange(of: isSmallFormat) { _, newValue in
-                        saveUndoSnapshot(); hapticThrottler.impact(lightHaptic); let targetZoom: CGFloat = newValue ? 0.65 : 1.0
+                        saveUndoSnapshot(); hapticThrottler.impact(lightHaptic)
+                        let baseZoom = circleFitCompensationZoom
+                        let targetZoom: CGFloat = newValue ? baseZoom * 0.65 : baseZoom
                         withAnimation(PasscodeFluidSpring.smooth) {
                             calibration.zoomScale = targetZoom
                             if !calibration.isUnifiedCirclesMode { var updated = calibration.circleLayers; for k in updated.keys { updated[k]?.zoomScale = targetZoom }; calibration.circleLayers = updated }

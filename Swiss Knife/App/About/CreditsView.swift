@@ -102,6 +102,11 @@ struct CreditsView: View {
             links: [("GitHub · rooootdev/lara", "https://github.com/rooootdev/lara")]
         ),
         CreditsEntry(
+            "Dopamine",
+            "Lars Fröder (opa334) и contributors — kernel-эксплойты ClearSword, DarkSword, KFD, Titan, momentarius, dmaFail, badRecovery, weightBufs, multicast_bytecopy, libjailbreak и XPF. Лицензия MIT.",
+            links: [("GitHub · opa334/Dopamine", "https://github.com/opa334/Dopamine")]
+        ),
+        CreditsEntry(
             "Jailbreak / Root",
             "Прямая запись системных файлов в режиме jailbreak/Root; подход вдохновлён ResSet16."
         )
