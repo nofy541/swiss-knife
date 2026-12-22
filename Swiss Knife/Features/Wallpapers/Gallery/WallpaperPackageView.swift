@@ -225,7 +225,7 @@ struct WallpaperDownloadsView: View {
                         VStack(alignment: .leading, spacing: 4) {
                             Text(file.name)
                             HStack {
-                                Text(file.fileLabel).monospaced()
+                                Text(file.fileLabel).font(.system(.caption, design: .monospaced))
                                 if let date = file.date {
                                     Text(date, format: .dateTime.day().month().year().hour().minute().second())
                                 }
