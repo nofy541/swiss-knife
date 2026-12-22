@@ -254,7 +254,7 @@ jobs:
     name: Verify contributions
     needs: prepare
     if: needs.prepare.result == 'success' && needs.prepare.outputs.skip != 'true' && needs.prepare.outputs.verify_count != '0'
-    runs-on: macos-latest
+    runs-on: macos-26-intel
     timeout-minutes: 120
     permissions:
       contents: read
@@ -758,7 +758,7 @@ jobs:
     # here; otherwise GitHub's implicit success() check skips this job even
     # though combine succeeded and pushed the beta branch.
     if: always() && needs.combine.result == 'success'
-    runs-on: macos-latest
+    runs-on: macos-26-intel
     timeout-minutes: 45
     permissions:
       contents: read
