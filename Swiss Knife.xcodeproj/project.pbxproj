@@ -520,6 +520,7 @@
 				OTHER_LDFLAGS = (
 					"$(inherited)",
 					"-lsqlite3",
+					"-lgrabkernel2_dopamine",
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = com.swissknife;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -608,6 +609,7 @@
 				OTHER_LDFLAGS = (
 					"$(inherited)",
 					"-lsqlite3",
+					"-lgrabkernel2_dopamine",
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = com.swissknife;
 				PRODUCT_NAME = "$(TARGET_NAME)";

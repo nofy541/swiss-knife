@@ -17,6 +17,10 @@ bool grab_kernelcache_for(NSString *osStr, NSString *build, NSString *modelIdent
 bool download_kernelcache(NSString *zipURL, bool isOTA, NSString *outPath);
 bool grab_kernelcache(NSString *outPath);
 
+// Grab the kernelcache, SPTM and TXM for the current device and save them to outDir
+bool grab_images(NSString *outDir);
+bool grab_images_for(NSString *osStr, NSString *build, NSString *modelIdentifier, NSString *boardConfig, NSString *outDir);
+
 // Uses details of the current device, but allows you to override the build number
 bool grab_kernelcache_for_build_number(NSString *build, NSString *outPath);
 

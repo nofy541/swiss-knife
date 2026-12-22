@@ -597,36 +597,89 @@ jobs:
           notes.append("")
           notes.append("### 📊 Сводка")
           notes.append("")
-          notes.append("| ✅ Вошло | ❌ Не собралось | ⚠️ Пропущено | ⏳ Прервано |")
+          notes.append("| 🆕 Новых вкладов | ❌ Не собралось | ⚠️ Пропущено | ⏳ Прервано |")
           notes.append("|:---:|:---:|:---:|:---:|")
           notes.append(f"| {len(included)} | {len(failed)} | {len(conflicts)} | {len(inconclusive)} |")
           notes.append("")
+          if not included:
+              notes.append("> Новых вкладов в этом запуске нет — в бету вошли изменения из `main`.")
+              notes.append("")
+
+          def contributor_label(author):
+              low = (author or "").strip().lower()
+              if low in ("werpon", "werpon2k16") or "werpon2k16" in low or low.startswith("github-actions"):
+                  return "@werpon2k16 / Swiss Knife"
+              if low == "ghstlilyy":
+                  return "@ghstlilyy"
+              if low.startswith("wbvj97phmj"):
+                  return "@wbvj97phmj-ops"
+              if low.startswith("d64255758"):
+                  return "@d64255758-ux"
+              if "opa334" in low or "fröder" in low:
+                  return "Dopamine / @opa334"
+              return (author or "unknown").strip()
+
+          NOISE_PREFIXES = (
+              "beta workflow", "beta notes", "beta:", "readme", "chore: update star history",
+              "update beta contributors credits", "use workflow_run", "test pull_request_target",
+              "add automatic combined beta", "update github actions", "work around xcode",
+              "open project for community", "keep repository automation", "merge fork ",
+              "update readme", "add credits screen", "credits:",
+          )
+          SUBJECT_REWRITES = {
+              "Create GestaltEditor.swift": "Gestalt Editor: редактор MobileGestalt",
+              "Create GestaltEditorView.swift": "Gestalt Editor: экран редактора",
+              "ContentView.swift": "Gestalt Editor: подключён в главное меню",
+              "Update ContentView.swift": "Gestalt Editor: правки главного экрана",
+              "Merge fork d64255758-ux/swiss-knife: MobileGestalt editor": "Gestalt Editor: интеграция форка d64255758-ux",
+              "Fix MobileGestalt editor and hotd0g cache access": "Gestalt Editor: фикс Combine, путей и доступа hotd0g",
+              "Integrate community contributions: wallet cards, passcode chroma key, Custom Display safety and exploit logs": "Интеграция вкладов: Wallet Card, chroma key picker, Custom Display, логи",
+              "Fix wide-zero detection when loading current TelephonyUI passcode": "Код-пароль: исправлен узкий ноль при загрузке TelephonyUI",
+              "Add Dopamine kernel exploit runtime, root escalation, TelephonyUI zoom fix and button design reference": "Dopamine Root, масштаб TelephonyUI (+25%) и раздел «Пример кнопок»",
+              "Font patch: hotd0g system font + full name rebuild": "Font patch: пересборка таблицы имён шрифта",
+          }
 
           if has_changes:
               run(["git", "fetch", "origin", "--tags"], check=False)
-              if latest:
-                  notes.append(f"## ✨ Что изменилось с {latest}")
-                  notes.append("")
-                  stat = run(["git", "diff", "--shortstat", f"{latest}..beta"], check=False).stdout.strip()
-                  log = run(["git", "log", "--no-merges", "--pretty=format:- %s (`%h`)",
-                             f"{latest}..beta"], check=False).stdout.strip().splitlines()
-                  if stat:
-                      notes.append(f"**{stat}**")
-                      notes.append("")
-                  if log:
-                      notes.extend(log[:60])
-                      if len(log) > 60:
-                          notes.append(f"- …and {len(log) - 60} more commit(s)")
-                      notes.append("")
-                  notes.append(f"**[Сравнить {latest}...beta](https://github.com/{repo}/compare/{latest}...beta)**")
-              else:
-                  notes.append("## ✨ Что изменилось")
-                  notes.append("")
-                  notes.extend(run(["git", "log", "--no-merges", "--pretty=format:- %s (`%h`)",
-                                    "-n", "30", "beta"], check=False).stdout.strip().splitlines())
+              range_arg = f"{latest}..beta" if latest else "beta"
+              title = f"## ✨ Что вошло относительно {latest}" if latest else "## ✨ Что вошло в бету"
+              notes.append(title)
               notes.append("")
+              stat = run(["git", "diff", "--shortstat", f"{latest}..beta"], check=False).stdout.strip() if latest else ""
+              if stat:
+                  notes.append(f"**{stat}**")
+                  notes.append("")
+              raw_log = run(["git", "log", "-n", "120", "--no-merges", "--pretty=format:%an%x09%s", range_arg],
+                            check=False).stdout.splitlines()
+              grouped = {}
+              for line in raw_log:
+                  if "\t" not in line:
+                      continue
+                  author, subject = line.split("\t", 1)
+                  subject = subject.strip()
+                  low = subject.lower()
+                  if not subject or any(low.startswith(p) for p in NOISE_PREFIXES):
+                      continue
+                  subject = SUBJECT_REWRITES.get(subject, subject)
+                  label = contributor_label(author)
+                  bucket = grouped.setdefault(label, {})
+                  bucket[subject] = bucket.get(subject, 0) + 1
+              if grouped:
+                  ordered_groups = sorted(grouped.items(), key=lambda kv: kv[0].startswith("@werpon2k16"))
+                  for label, subjects in ordered_groups:
+                      notes.append(f"### {label}")
+                      for subject, count in subjects.items():
+                          suffix = f" (×{count})" if count > 1 else ""
+                          notes.append(f"- {subject}{suffix}")
+                      notes.append("")
+              else:
+                  notes.append("_Список изменений недоступен._")
+                  notes.append("")
+              if latest:
+                  notes.append(f"**[Сравнить {latest}...beta](https://github.com/{repo}/compare/{latest}...beta)**")
+                  notes.append("")
 
-          notes.append("## 👥 Кто что сделал")
+          notes.append("## 👥 Вклады в этом запуске")
           notes.append("")
           notes.append("### ✅ Вошло в бету")
           notes.append("")
@@ -635,7 +688,7 @@ jobs:
                   notes.append(f"- {display_label(c)}")
                   add_changes(c, 15)
           else:
-              notes.append("_Пока никто — нет смерженных вкладов._")
+              notes.append("_Новых смерженных вкладов в этом запуске нет — все изменения из `main` уже вошли в бету._")
           notes.append("")
 
           notes.append("### ❌ Не скомпилировалось (исключено)")

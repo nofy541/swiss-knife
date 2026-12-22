@@ -880,12 +880,12 @@ struct ContentView: View {
                 isBusy: dopamineBusy
             )
 
-            if !DopamineEngine.hasKernelcache {
-                Text(L("Нужен kernelcache: Настройки → Кэш ядра (Kernelcache) → Импортировать файл."))
-                    .font(.footnote)
-                    .foregroundColor(.orange)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
+            Text(DopamineEngine.hasKernelcache
+                 ? L("Kernelcache уже доступен локально.")
+                 : L("Kernelcache, SPTM и TXM будут найдены в preboot или загружены автоматически (как в Dopamine)."))
+                .font(.footnote)
+                .foregroundColor(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
 
             if let dopamineErrorMessage, !dopamineErrorMessage.isEmpty {
                 Text(dopamineErrorMessage)
@@ -912,7 +912,7 @@ struct ContentView: View {
                     tint: .accentColor
                 )
             }
-            .disabled(dopamineBusy || !dopamineSupported || !DopamineEngine.runtimeBundled || !DopamineEngine.hasKernelcache)
+            .disabled(dopamineBusy || !dopamineSupported || !DopamineEngine.runtimeBundled)
         } header: {
             CustomSectionHeader(title: "Dopamine Root", icon: "bolt.shield")
         } footer: {
@@ -926,11 +926,6 @@ struct ContentView: View {
             dopamineErrorMessage = DopamineEngineError.runtimeMissing.localizedDescription
             return
         }
-        guard let kernelcache = DopamineEngine.kernelcachePath,
-              FileManager.default.fileExists(atPath: kernelcache) else {
-            dopamineErrorMessage = DopamineEngineError.kernelcacheMissing.localizedDescription
-            return
-        }
 
         dopamineBusy = true
         dopamineErrorMessage = nil
@@ -938,7 +933,7 @@ struct ContentView: View {
         ExploitLog.info("Dopamine", "Запуск kernel-эксплойта: \(DopamineEngine.preferredExploitName ?? "—").")
 
         DispatchQueue.global(qos: .userInitiated).async {
-            let result = DopamineEngine.run(kernelcachePath: kernelcache)
+            let result = DopamineEngine.run()
             DispatchQueue.main.async {
                 self.dopamineBusy = false
                 switch result {
