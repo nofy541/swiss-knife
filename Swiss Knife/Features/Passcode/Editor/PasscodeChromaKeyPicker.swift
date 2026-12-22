@@ -2,6 +2,7 @@ import Combine
 import PhotosUI
 import SwiftUI
 import UIKit
+import UniformTypeIdentifiers
 
 // MARK: - Chroma key image buffer & processing
 
@@ -617,26 +618,165 @@ private struct ChromaKeyCheckerboardView: View {
 
 /// Обёртка для импорта фото в редактор пароля: сначала системный пикер,
 /// после выбора — экран хромакея с пипеткой.
+///
+/// Реализовано через UIKit-контейнер, а не через переключение SwiftUI-вью
+/// внутри sheet: на iOS 15/16 PHPicker как child SwiftUI иногда не заменялся
+/// на следующий экран, из-за чего фото не импортировалось и хромакей не
+/// открывался.
 struct PasscodePhotoImportSheet: View {
     @ObservedObject var calibration: PasscodeCalibrationModel
     var onImageLoaded: (UIImage) -> Void
     @Environment(\.dismiss) private var dismiss
-    @State private var pickedImage: UIImage?
 
     var body: some View {
-        Group {
-            if let pickedImage {
-                PasscodeChromaKeyPickerView(image: pickedImage) { processed in
-                    dismiss()
-                    onImageLoaded(processed)
-                } onCancel: {
-                    dismiss()
-                }
-            } else {
-                PasscodePhotoPicker(calibration: calibration, dismissOnPick: false) { image in
-                    pickedImage = image
+        PasscodePhotoImportController(
+            onImageLoaded: { image in
+                dismiss()
+                onImageLoaded(image)
+            },
+            onCancel: {
+                dismiss()
+            }
+        )
+        .ignoresSafeArea()
+    }
+}
+
+private struct PasscodePhotoImportController: UIViewControllerRepresentable {
+    let onImageLoaded: (UIImage) -> Void
+    let onCancel: () -> Void
+
+    func makeUIViewController(context: Context) -> PasscodePhotoImportHostController {
+        let controller = PasscodePhotoImportHostController()
+        controller.onImageLoaded = onImageLoaded
+        controller.onCancel = onCancel
+        return controller
+    }
+
+    func updateUIViewController(_ uiViewController: PasscodePhotoImportHostController, context: Context) {}
+}
+
+final class PasscodePhotoImportHostController: UIViewController, PHPickerViewControllerDelegate {
+    var onImageLoaded: ((UIImage) -> Void)?
+    var onCancel: (() -> Void)?
+
+    private var didPresentPicker = false
+    private var isLoadingImage = false
+    private let spinner = UIActivityIndicatorView(style: .large)
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        view.backgroundColor = .systemGroupedBackground
+        spinner.translatesAutoresizingMaskIntoConstraints = false
+        spinner.hidesWhenStopped = true
+        view.addSubview(spinner)
+        NSLayoutConstraint.activate([
+            spinner.centerXAnchor.constraint(equalTo: view.centerXAnchor),
+            spinner.centerYAnchor.constraint(equalTo: view.centerYAnchor)
+        ])
+    }
+
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        guard !didPresentPicker else { return }
+        didPresentPicker = true
+        var config = PHPickerConfiguration()
+        config.filter = .images
+        config.selectionLimit = 1
+        let picker = PHPickerViewController(configuration: config)
+        picker.delegate = self
+        present(picker, animated: true)
+    }
+
+    func picker(_ picker: PHPickerViewController, didFinishPicking results: [PHPickerResult]) {
+        guard let result = results.first else {
+            picker.dismiss(animated: true) { [weak self] in
+                self?.onCancel?()
+            }
+            return
+        }
+        guard !isLoadingImage else { return }
+        isLoadingImage = true
+        spinner.startAnimating()
+        PasscodeImageLoader.load(from: result.itemProvider) { [weak self] image in
+            DispatchQueue.main.async {
+                guard let self else { return }
+                self.spinner.stopAnimating()
+                self.isLoadingImage = false
+                picker.dismiss(animated: true) {
+                    if let image {
+                        self.showChromaKeyPicker(image: image)
+                    } else {
+                        self.onCancel?()
+                    }
                 }
             }
+        }
+    }
+
+    private func showChromaKeyPicker(image: UIImage) {
+        let root = PasscodeChromaKeyPickerView(image: image) { [weak self] processed in
+            self?.onImageLoaded?(processed)
+        } onCancel: { [weak self] in
+            self?.onCancel?()
+        }
+        let host = UIHostingController(rootView: root)
+        host.view.backgroundColor = .systemGroupedBackground
+        addChild(host)
+        host.view.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(host.view)
+        NSLayoutConstraint.activate([
+            host.view.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            host.view.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            host.view.topAnchor.constraint(equalTo: view.topAnchor),
+            host.view.bottomAnchor.constraint(equalTo: view.bottomAnchor)
+        ])
+        host.didMove(toParent: self)
+    }
+}
+
+/// Загружает выбранное в PHPicker изображение с запасным путём через
+/// loadDataRepresentation (старые iOS и HEIC/iCloud-фото иногда не отдаются
+/// через loadObject(ofClass: UIImage.self)).
+enum PasscodeImageLoader {
+    static func load(from provider: NSItemProvider, completion: @escaping (UIImage?) -> Void) {
+        let lock = NSLock()
+        var finished = false
+        func finish(_ image: UIImage?) {
+            lock.lock()
+            if finished { lock.unlock(); return }
+            finished = true
+            lock.unlock()
+            completion(image)
+        }
+
+        func loadData() {
+            let type = provider.registeredTypeIdentifiers.first {
+                UTType($0)?.conforms(to: .image) == true
+            }
+            guard let type else {
+                finish(nil)
+                return
+            }
+            provider.loadDataRepresentation(forTypeIdentifier: type) { data, _ in
+                if let data, let image = UIImage(data: data) {
+                    finish(image)
+                } else {
+                    finish(nil)
+                }
+            }
+        }
+
+        if provider.canLoadObject(ofClass: UIImage.self) {
+            provider.loadObject(ofClass: UIImage.self) { object, _ in
+                if let image = object as? UIImage {
+                    finish(image)
+                } else {
+                    loadData()
+                }
+            }
+        } else {
+            loadData()
         }
     }
 }
