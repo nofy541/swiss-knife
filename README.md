@@ -17,18 +17,6 @@
   <a href="https://github.com/werpon2k16/swiss-knife/releases">
     <img src="https://img.shields.io/github/v/release/werpon2k16/swiss-knife" alt="Release">
   </a>
-  <a href="https://github.com/werpon2k16/swiss-knife/actions/workflows/build.yml">
-    <img src="https://github.com/werpon2k16/swiss-knife/actions/workflows/build.yml/badge.svg" alt="Build IPA">
-  </a>
-  <a href="https://github.com/werpon2k16/swiss-knife/actions/workflows/beta.yml">
-    <img src="https://github.com/werpon2k16/swiss-knife/actions/workflows/beta.yml/badge.svg" alt="Beta Build">
-  </a>
-  <a href="CONTRIBUTING.md">
-    <img src="https://img.shields.io/badge/PRs-welcome-brightgreen.svg" alt="PRs welcome">
-  </a>
-  <a href="https://github.com/werpon2k16/swiss-knife/network/members">
-    <img src="https://img.shields.io/github/forks/werpon2k16/swiss-knife?style=flat" alt="Forks">
-  </a>
 </p>
 
 <p align="center">
@@ -132,33 +120,6 @@ Swiss Knife is structured into several robust architectural layers:
 ### Special Thanks
 - [mapix3](https://github.com/mapix3) — huge thanks for helping implement the depth effect for wallpapers on iOS 27.
 - The iOS Jailbreaking & Customization Community — countless testers, translators and security researchers who contributed bug reports, localizations and validation.
-
----
-
-## Contributing & Building Your Own IPA
-
-Swiss Knife is fully open for community development. **Fork the repository, make your changes and open a Pull Request** — every contribution is welcome.
-
-```bash
-# 1. Fork the repo on GitHub, then:
-git clone https://github.com/<your-username>/swiss-knife.git
-cd swiss-knife
-
-# 2. Create a branch
-git checkout -b feature/my-change
-
-# 3. Build your own unsigned IPA
-chmod +x build_swissknife_ipa.sh
-./build_swissknife_ipa.sh
-# → SwissKnife.ipa
-```
-
-- **Every push / PR is built automatically** by the `Build IPA` GitHub Actions workflow, and the unsigned IPA is available as a downloadable artifact.
-- **Automatic community beta:** the `Beta Build` workflow verifies every open non-draft PR **and every fork with new commits** (no PR required, forks are rescanned every 30 minutes) individually, merges only the compiling ones into one `beta` branch, builds it and publishes a **Pre-release** at the top of the [Releases page](https://github.com/werpon2k16/swiss-knife/releases) (clearly marked *Pre-release* — the stable release keeps the **Latest** badge). Release notes are generated automatically: changelog since the latest stable release, forks/PRs included, forks/PRs that did not compile (with error snippets), and merge-conflict skips. Previous betas are cleaned up automatically, and nothing is rebuilt if the content did not change.
-- Tagged releases (`v*`) are built and published automatically by the `Release IPA` workflow.
-- See [`CONTRIBUTING.md`](CONTRIBUTING.md) for the full guide (and [`TUTORIAL_RU.md`](TUTORIAL_RU.md) на русском), and use GitHub Issues / Discussions for bugs and ideas.
-- Keep your PR as a **Draft** or add the `skip-beta` label to keep it out of the combined beta build. For fork-only changes, keep them off your fork's default branch until ready.
-- Please read the [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md) before participating.
 
 ---
 

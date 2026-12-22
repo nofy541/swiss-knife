@@ -33,6 +33,7 @@ extension DeviceStatusHeaderView {
         case .kfd: return "KFD"
         case .posterRestore: return "PosterRestore · Beta"
         case .jailbreak: return "SwissCore"
+        case .dopamine: return "Dopamine"
         }
     }
 
@@ -45,10 +46,11 @@ extension DeviceStatusHeaderView {
         case .escape: return "iOS 26.0 – 27.2"
         case .macDirtyCow: return "iOS 15.0 – 16.1.2"
         case .worseQuery: return "iOS 26.0 – 27.3"
-        case .hotd0g: return "iOS 15.0 – 27.3"
+        case .hotd0g: return "iOS 15.0 – 27.3 RC"
         case .kfd: return "iOS 16.1.2 – 16.6"
         case .posterRestore: return "iOS 16.0 – 26.1"
         case .jailbreak: return "iOS 15.0 – 27.3"
+        case .dopamine: return "iOS 15.0 – 26.0.1 (по устройству)"
         }
     }
 
@@ -56,6 +58,9 @@ extension DeviceStatusHeaderView {
         guard let firstComponent = effectiveIOSVersion.split(separator: ".").first,
               let majorVersion = Int(firstComponent) else { return nil }
         switch majorVersion {
+        case 15: return "iOS-15-Wallpaper"
+        case 16: return "iOS-16-Wallpaper"
+        case 17: return "iOS-17-Wallpaper"
         case 18: return "iOS-18-Wallpaper"
         case 26: return "iOS-26-Wallpaper"
         case 27: return "iOS-27-wallpaper"

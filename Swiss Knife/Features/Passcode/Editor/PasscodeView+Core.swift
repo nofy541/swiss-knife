@@ -44,6 +44,7 @@ struct PasscodeView: View {
     @State var targetKeyForPhoto: String? = nil
     @State var showKeyPhotoPicker = false
     @State var showUnifiedPhotoPicker = false
+    @State var showChromaKeyPhotoPicker = false
     @State var isImportedPassthmMode = false
     @State var isSmallFormat = false
     @State var isBigFormat = false
@@ -487,6 +488,26 @@ struct PasscodeView: View {
         return found
     }
 
+    /// Custom keys applied by Swiss Knife are rendered as full-cell PNGs with
+    /// centered circle artwork and transparent padding (cellW x cellH). The
+    /// circle renderer then shrinks them, so they need the fit compensation.
+    /// Stock TelephonyUI cache images are tightly cropped by iOS and already
+    /// match the 55pt slot — compensating them makes the default keypad larger
+    /// than needed.
+    nonisolated static func isCustomCellTelephonyImage(_ image: UIImage, canvas: CGSize) -> Bool {
+        let cellW = round(canvas.width / 3.0)
+        let cellH = round(canvas.height / 4.0)
+        let w = image.size.width
+        let h = image.size.height
+        guard cellW > 0, cellH > 0, w > 0, h > 0 else { return false }
+        let widthTolerance = max(4.0, cellW * 0.12)
+        let heightTolerance = max(4.0, cellH * 0.12)
+        let matchesSize = abs(w - cellW) <= widthTolerance && abs(h - cellH) <= heightTolerance
+        let cellAspect = cellW / cellH
+        let matchesAspect = abs((w / h) - cellAspect) <= 0.05
+        return matchesSize && matchesAspect
+    }
+
     func loadSystemTelephonyUIIntoPreview() {
         processing = true
         statusMessage = L("Загрузка из TelephonyUI...")
@@ -510,8 +531,13 @@ struct PasscodeView: View {
 
             let canvas = await MainActor.run { previewCanvasSize }
             let zeroData = extracted["0"]
-            let isWideZeroTheme = zeroData != nil && hasContentInTop10Pixels(data: zeroData!)
             let zImg = zeroData.flatMap { UIImage(data: $0) }
+            let isWideZeroTheme = isWideZeroTheme(
+                zeroData: zeroData,
+                zeroImage: zImg,
+                canvas: canvas,
+                forceWideZero: false
+            )
             let assembled: UIImage? = (isWideZeroTheme && zImg != nil)
                 ? assembleImportedCanvas(extracted: extracted, zeroImage: zImg, canvas: canvas, forceWideZero: false)
                 : nil
@@ -523,7 +549,6 @@ struct PasscodeView: View {
                     self.redoStack.removeAll()
                     self.isImportedPassthmMode = (assembled == nil)
                     self.isSmallFormat = false
-                    let currentZoom: CGFloat = 1.0
                     if let assembled {
                         let newLayer = CanvasLayer(image: assembled, uncroppedImage: assembled)
                         self.calibration.layers = [newLayer]
@@ -532,9 +557,13 @@ struct PasscodeView: View {
                         self.calibration.isNarrowZeroMode = false
                         self.calibration.lastProcessed = assembled
                         self.calibration.makeCirclesEnabled = false
-                        self.calibration.zoomScale = currentZoom
                         self.calibration.reset()
                     } else {
+                        // Raw TelephonyUI images are fitted into the 55pt circle slot by
+                        // the renderer. Compensate that fit (≈1.25×), exactly like
+                        // convertToCirclesMode() from "Нарезать на кружочки".
+                        let circleZoom = self.circleFitCompensationZoom
+                        let canvas = self.dynamicCanvasSize
                         self.calibration.layers.removeAll()
                         self.calibration.activeLayerId = nil
                         self.calibration.rawOriginalImage = nil
@@ -543,22 +572,28 @@ struct PasscodeView: View {
                         self.calibration.isNarrowZeroMode = true
                         self.calibration.makeCirclesEnabled = true
                         self.calibration.isUnifiedCirclesMode = false
-                        self.calibration.zoomScale = currentZoom
                         var initialLayers: [String: CircleCanvasLayer] = [:]
+                        var perKeyZoom: [String: CGFloat] = [:]
                         for key in self.allCircleKeyIDs {
                             var circleLayer = CircleCanvasLayer(keyID: key)
                             if let img = decodedMap[key] {
+                                let zoom = Self.isCustomCellTelephonyImage(img, canvas: canvas) ? circleZoom : 1.0
                                 circleLayer.image = img
                                 circleLayer.uncroppedImage = img
-                                circleLayer.zoomScale = currentZoom
+                                circleLayer.zoomScale = zoom
                                 circleLayer.stretchX = 1.0
                                 circleLayer.stretchY = 1.0
+                                perKeyZoom[key] = zoom
                             }
                             initialLayers[key] = circleLayer
                         }
+                        let firstKey = self.allCircleKeyIDs.first ?? "1"
+                        let baselineZoom = perKeyZoom[firstKey] ?? 1.0
                         self.calibration.circleOrder = self.allCircleKeyIDs
                         self.calibration.circleLayers = initialLayers
-                        self.calibration.activeCircleKey = self.allCircleKeyIDs.first
+                        self.calibration.zoomDisplayBaseline = baselineZoom
+                        self.calibration.zoomScale = baselineZoom
+                        self.calibration.activeCircleKey = firstKey
                         self.calibration.syncToActiveCircleLayer()
                         self.editAllLayers = true
                     }
@@ -658,17 +693,29 @@ struct PasscodeView: View {
                 calibration.isInteracting = false; isElasticButtonInteracting = false; pressedCircleKeyID = nil
             }
             .sheet(isPresented: $showPicker) {
-                PasscodePhotoPicker(calibration: calibration) { loadedImg in
+                PasscodePhotoImportSheet(calibration: calibration, mode: .direct) { loadedImg in
                     isPhotoFromGallery = true; isImportedPassthmMode = false; generatedPassthmURL = nil; addLayer(image: loadedImg)
                 }
             }
             .sheet(isPresented: $showKeyPhotoPicker) {
-                PasscodePhotoPicker(calibration: calibration) { loadedImg in
+                PasscodePhotoImportSheet(calibration: calibration, mode: .direct) { loadedImg in
                     if let keyID = targetKeyForPhoto { generatedPassthmURL = nil; processAndSaveCirclePhoto(image: loadedImg, for: keyID) }
                 }
             }
             .sheet(isPresented: $showUnifiedPhotoPicker) {
-                PasscodePhotoPicker(calibration: calibration) { loadedImg in generatedPassthmURL = nil; applyUnifiedPhotoToAllCircles(image: loadedImg) }
+                PasscodePhotoImportSheet(calibration: calibration, mode: .direct) { loadedImg in generatedPassthmURL = nil; applyUnifiedPhotoToAllCircles(image: loadedImg) }
+            }
+            .sheet(isPresented: $showChromaKeyPhotoPicker) {
+                PasscodePhotoImportSheet(calibration: calibration, mode: .chromaKey) { loadedImg in
+                    isPhotoFromGallery = true
+                    isImportedPassthmMode = false
+                    generatedPassthmURL = nil
+                    if calibration.makeCirclesEnabled {
+                        applyUnifiedPhotoToAllCircles(image: loadedImg)
+                    } else {
+                        addLayer(image: loadedImg)
+                    }
+                }
             }
             .sheet(isPresented: $showInstr) { PasscodeInstructionSheet(title: instrTitle) }
             .alert(L("Режим изображения"), isPresented: Binding(

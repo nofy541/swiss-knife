@@ -144,6 +144,24 @@ extension PasscodeView {
         return archiveURL
     }
 
+    /// A wide-zero theme is either forced by the user, has a zero image whose
+    /// aspect ratio spans the bottom row, or has visible pixels outside the
+    /// centre column in the top/bottom edge strips. Relying on the edge probe
+    /// alone misclassified wide zero images with transparent padding as narrow
+    /// themes, which dropped the editor into circle mode with a tiny zero key.
+    func isWideZeroTheme(zeroData: Data?, zeroImage: UIImage?, canvas: CGSize, forceWideZero: Bool) -> Bool {
+        if forceWideZero { return true }
+        if let size = zeroImage?.size, size.height > 0 {
+            if size.width > size.height * 1.5 || size.width >= canvas.width * 0.8 {
+                return true
+            }
+        }
+        if let zeroData {
+            return hasContentInTop10Pixels(data: zeroData)
+        }
+        return false
+    }
+
     func assembleImportedCanvas(extracted: [String: Data], zeroImage: UIImage?, canvas: CGSize, forceWideZero: Bool) -> UIImage {
         let w = canvas.width / 3.0, h = canvas.height / 4.0, zeroSplitY = h * 3.0
         let format = UIGraphicsImageRendererFormat(); format.scale = zeroImage?.scale ?? 1.0; format.opaque = false
@@ -187,8 +205,13 @@ extension PasscodeView {
                     throw NSError(domain: "PasscodeThemeError", code: 402, userInfo: [NSLocalizedDescriptionKey: L("В архиве нет поддерживаемых изображений клавиш код-пароля.")])
                 }
                 let canvas = await MainActor.run { previewCanvasSize }
-                let isWideZeroTheme = forceWideZero || (zeroData != nil && self.hasContentInTop10Pixels(data: zeroData!))
                 let zImg = (zeroData ?? extracted["0"]).flatMap { UIImage(data: $0) }
+                let isWideZeroTheme = self.isWideZeroTheme(
+                    zeroData: zeroData ?? extracted["0"],
+                    zeroImage: zImg,
+                    canvas: canvas,
+                    forceWideZero: forceWideZero
+                )
                 let assembled: UIImage? = (isWideZeroTheme && (zImg != nil || forceWideZero)) ? self.assembleImportedCanvas(extracted: extracted, zeroImage: zImg, canvas: canvas, forceWideZero: forceWideZero) : nil
                 let decodedMap = Self.decodeImagesMap(from: extracted)
                 guard !decodedMap.isEmpty else {
@@ -210,11 +233,17 @@ extension PasscodeView {
                             self.calibration.rawOriginalImage = nil; self.calibration.lastProcessed = nil
                             self.calibration.isCustomPhotoLoaded = false; self.calibration.isNarrowZeroMode = true
                             self.calibration.makeCirclesEnabled = true; self.calibration.isUnifiedCirclesMode = false
-                        self.calibration.setupInitialCircles(keyIDs: allCircleKeyIDs)
+                            self.calibration.setupInitialCircles(keyIDs: allCircleKeyIDs)
+                            // Imported narrow-zero themes are already authored for the
+                            // circle slots — do not apply the TelephonyUI compensation here.
                             var initialLayers: [String: CircleCanvasLayer] = [:]
                             for key in self.allCircleKeyIDs {
                                 var circleLayer = calibration.circleLayers[key] ?? CircleCanvasLayer(keyID: key)
-                                if let img = decodedMap[key] { circleLayer.image = img; circleLayer.uncroppedImage = img; circleLayer.stretchX = 1.0; circleLayer.stretchY = 1.0 }
+                                if let img = decodedMap[key] {
+                                    circleLayer.image = img; circleLayer.uncroppedImage = img
+                                    circleLayer.zoomScale = 1.0
+                                    circleLayer.stretchX = 1.0; circleLayer.stretchY = 1.0
+                                }
                                 initialLayers[key] = circleLayer
                             }
                             self.calibration.circleOrder = self.allCircleKeyIDs; self.calibration.circleLayers = initialLayers
@@ -1004,17 +1033,24 @@ extension PasscodeView {
         isElasticButtonInteracting = false; lastImportedURL = nil; generatedPassthmURL = nil
     }
 
+    /// Circle renderer fits each cell image into the circle area. Compensate that fit
+    /// so image -> circles -> image conversions preserve the original scale and do not shrink.
+    /// On the standard 915×1148 preview canvas this is ≈1.25 (+25%).
+    var circleFitCompensationZoom: CGFloat {
+        let canvas = dynamicCanvasSize
+        let w = round(canvas.width / 3.0), h = round(canvas.height / 4.0)
+        let previewKeyW: CGFloat = 220.0 / 3.0
+        let circleDiameter = 55.0 * (w / previewKeyW)
+        let cellFillRatio = max(circleDiameter / w, circleDiameter / h)
+        return cellFillRatio > 0 ? 1.0 / cellFillRatio : 1.0
+    }
+
     func convertToCirclesMode() {
         guard let renderedImg = calibration.rawOriginalImage ?? calibration.lastProcessed else { return }
         undoStack.removeAll(); redoStack.removeAll()
         var initialLayers: [String: CircleCanvasLayer] = [:], canvas = dynamicCanvasSize
         let w = round(canvas.width / 3.0), h = round(canvas.height / 4.0), format = UIGraphicsImageRendererFormat(); format.scale = 1.0; format.opaque = false
-        // Circle renderer fits each cell image into the circle area. Compensate that fit
-        // so image -> circles -> image conversions preserve the original scale and do not shrink.
-        let previewKeyW: CGFloat = 220.0 / 3.0
-        let circleDiameter = 55.0 * (w / previewKeyW)
-        let cellFillRatio = max(circleDiameter / w, circleDiameter / h)
-        let baseZoom = cellFillRatio > 0 ? 1.0 / cellFillRatio : 1.0
+        let baseZoom = circleFitCompensationZoom
 
         for keyID in allCircleKeyIDs {
             var circleLayer = CircleCanvasLayer(keyID: keyID)

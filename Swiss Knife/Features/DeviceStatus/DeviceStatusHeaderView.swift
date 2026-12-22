@@ -76,7 +76,7 @@ struct DeviceStatusHeaderView: View {
         case .kfd: return .red
         case .posterRestore: return .mint
         case .jailbreak: return .green
-        case .darkSword, .macDirtyCow: return .purple
+        case .darkSword, .macDirtyCow, .dopamine: return .purple
         }
     }
 

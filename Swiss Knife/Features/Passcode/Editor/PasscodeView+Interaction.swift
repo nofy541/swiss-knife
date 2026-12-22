@@ -100,9 +100,14 @@ extension PasscodeView {
     }
 
     func resetCalibrationParameters() {
+        let circleBaseline = calibration.zoomDisplayBaseline > 0 ? calibration.zoomDisplayBaseline : 1.0
         calibration.reset()
+        if calibration.makeCirclesEnabled {
+            calibration.zoomDisplayBaseline = circleBaseline
+            calibration.zoomScale = circleBaseline
+        }
         mutateLayers(circleMutation: { layer, _ in
-            layer.offsetX = 0; layer.offsetY = 0; layer.zoomScale = 1.0; layer.rotationAngle = 0; layer.opacity = 1.0; layer.stretchX = 1.0; layer.stretchY = 1.0
+            layer.offsetX = 0; layer.offsetY = 0; layer.zoomScale = circleBaseline; layer.rotationAngle = 0; layer.opacity = 1.0; layer.stretchX = 1.0; layer.stretchY = 1.0
         }, imageMutation: { layer, _ in
             layer.offsetX = 0; layer.offsetY = 0; layer.zoomScale = 1.0; layer.rotationAngle = 0; layer.opacity = 1.0; layer.stretchX = 1.0; layer.stretchY = 1.0
         })

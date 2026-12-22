@@ -8,6 +8,7 @@ import UniformTypeIdentifiers
 
 struct PasscodePhotoPicker: UIViewControllerRepresentable {
     @ObservedObject var calibration: PasscodeCalibrationModel
+    var dismissOnPick: Bool = true
     var onImageLoaded: (UIImage) -> Void
     @Environment(\.dismiss) var dismiss
 
@@ -22,11 +23,19 @@ struct PasscodePhotoPicker: UIViewControllerRepresentable {
     class Coordinator: NSObject, PHPickerViewControllerDelegate {
         let parent: PasscodePhotoPicker; init(_ parent: PasscodePhotoPicker) { self.parent = parent }
         func picker(_ picker: PHPickerViewController, didFinishPicking results: [PHPickerResult]) {
-            parent.dismiss()
-            guard let result = results.first else { return }
+            guard let result = results.first else {
+                parent.dismiss()
+                return
+            }
             result.itemProvider.loadObject(ofClass: UIImage.self) { obj, _ in
-                guard let img = obj as? UIImage else { return }
-                Task { @MainActor in self.parent.onImageLoaded(img) }
+                guard let img = obj as? UIImage else {
+                    Task { @MainActor in self.parent.dismiss() }
+                    return
+                }
+                Task { @MainActor in
+                    if self.parent.dismissOnPick { self.parent.dismiss() }
+                    self.parent.onImageLoaded(img)
+                }
             }
         }
     }

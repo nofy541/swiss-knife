@@ -51,7 +51,11 @@ private enum FootnoteJailbreakHelper {
         #if targetEnvironment(simulator)
         return -1
         #else
-        guard let bin = resolveExecutable(named: name) else { return -1 }
+        guard let bin = resolveExecutable(named: name) else {
+            ExploitLog.warning("Jailbreak", "Исполняемый файл не найден: \(name).")
+            return -1
+        }
+        ExploitLog.debug("Jailbreak", "Запуск \(bin) \(args.joined(separator: " ")).")
         var pid: pid_t = 0
         let argv = [bin] + args
         let cArgs: [UnsafeMutablePointer<CChar>?] = argv.map { strdup($0) } + [nil]
@@ -60,14 +64,24 @@ private enum FootnoteJailbreakHelper {
                 free(ptr)
             }
         }
-        guard posix_spawn(&pid, bin, nil, nil, cArgs, environ) == 0 else { return -1 }
+        guard posix_spawn(&pid, bin, nil, nil, cArgs, environ) == 0 else {
+            ExploitLog.error("Jailbreak", "posix_spawn не удался для \(bin) (errno \(errno)).")
+            return -1
+        }
         var status: Int32 = 0
         while waitpid(pid, &status, 0) < 0 {
             if errno != EINTR { break }
         }
         if (status & 0x7f) == 0 {
-            return (status >> 8) & 0xff
+            let code = (status >> 8) & 0xff
+            if code == 0 {
+                ExploitLog.debug("Jailbreak", "Команда \(name) выполнена успешно.")
+            } else {
+                ExploitLog.warning("Jailbreak", "Команда \(name) завершилась с кодом \(code).")
+            }
+            return code
         }
+        ExploitLog.error("Jailbreak", "Команда \(name) завершилась сигналом \(status & 0x7f).")
         return -1
         #endif
     }
@@ -129,6 +143,9 @@ private enum FootnoteJailbreakHelper {
         if runBinary(named: "killall", args: ["-9", "SpringBoard"]) == 0 {
             return true
         }
+        if SKKillProcessNamed("SpringBoard", SIGKILL) {
+            return true
+        }
         return runBinary(named: "launchctl", args: ["kickstart", "-k", "system/com.apple.SpringBoard"]) == 0
         #endif
     }
@@ -142,6 +159,13 @@ private enum FootnoteBackups {
 
     static func backupIfNeeded(targetPath: String, accessPath: String) throws {
         let fm = FileManager.default
+        SafetyNetStore.captureBeforeWrite(
+            targetPath: targetPath,
+            accessPath: accessPath,
+            feature: .footnote,
+            engine: nil,
+            title: L("Подпись экрана блокировки")
+        )
         guard fm.fileExists(atPath: accessPath) else { return }
         let backupURL = directory.appendingPathComponent(targetPath.replacingOccurrences(of: "/", with: "_"))
         if fm.fileExists(atPath: backupURL.path),
@@ -665,7 +689,9 @@ struct LockscreenFootnoteView: View {
 
     private func killDaemon(named name: String, useJailbreak: Bool = false) {
         if useJailbreak {
-            _ = FootnoteJailbreakHelper.runBinary(named: "killall", args: ["-9", name])
+            if FootnoteJailbreakHelper.runBinary(named: "killall", args: ["-9", name]) != 0 {
+                _ = SKKillProcessNamed(name, SIGKILL)
+            }
             return
         }
 
@@ -680,5 +706,6 @@ struct LockscreenFootnoteView: View {
             for arg in args where arg != nil { free(arg) }
         }
         _ = posix_spawnp(&pid, "/usr/bin/killall", nil, nil, args, nil)
+        _ = SKKillProcessNamed(name, SIGKILL)
     }
 }

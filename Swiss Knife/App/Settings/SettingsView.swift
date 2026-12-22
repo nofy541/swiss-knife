@@ -52,6 +52,7 @@ struct SettingsView: View {
                 applicationPreferencesSection
                 fileManagerPreferencesSection
                 remoteCallSection
+                designReferenceSection
             }
             .navigationTitle("Настройки")
             .fileImporter(
@@ -63,6 +64,25 @@ struct SettingsView: View {
             }
         }
         .navigationViewStyle(.stack)
+    }
+
+    private var designReferenceSection: some View {
+        Section {
+            NavigationLink(destination: ButtonDesignReferenceView()) {
+                ActionRowLabel(
+                    title: "Пример кнопок",
+                    subtitle: "Эталонный дизайн ActionRowLabel для новых функций",
+                    systemImage: "paintbrush.fill",
+                    tint: .purple
+                )
+            }
+        } header: {
+            HeaderLabel(text: "Интерфейс", icon: "paintbrush")
+        } footer: {
+            Text("Инструкция: добавляйте новые кнопки через ActionRowLabel с SF Symbol в цветном IconTile, как в примерах.")
+                .font(.footnote)
+                .foregroundColor(.secondary)
+        }
     }
 
     private var aboutSection: some View {

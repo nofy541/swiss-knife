@@ -41,6 +41,7 @@ struct SwissKnifeApp: App {
 
 
         AirliftLoggerBridge.shared.setup()
+        EscapeLogBridge.install()
     }
     
     var body: some Scene {
@@ -61,9 +62,18 @@ struct SwissKnifeApp: App {
                 }
                 .onAppear {
                     initializeKernelSubsystems()
+                    if geteuid() == 0 {
+                        DispatchQueue.global(qos: .utility).async {
+                            AppStoragePermissions.repairIfRoot()
+                        }
+                    }
                 }
                 .onOpenURL { url in
-                    handleIncomingFile(url)
+                    if url.scheme?.lowercased() == "swissknife" {
+                        _ = PresetManager.shared.handleDeepLink(url)
+                    } else {
+                        handleIncomingFile(url)
+                    }
                 }
 
                 .onChange(of: scenePhase) { newPhase in
@@ -84,18 +94,26 @@ private extension SwissKnifeApp {
     }
 
     func initializeKernelSubsystems() {
-        guard !isunsupported() else { return }
-        init_offsets()
-        offsets_init()
-        mgr.hasOffsets = emergencyfixfunctiontobereplacedlateronquestionmark()
+        if !isunsupported() {
+            init_offsets()
+            offsets_init()
+            mgr.hasOffsets = emergencyfixfunctiontobereplacedlateronquestionmark()
+        }
+        ExploitLog.info("Swiss Knife", "Запуск приложения. Движок: \(ExploitEngine.selected.rawValue), iOS \(ProcessInfo.processInfo.operatingSystemVersionString).", category: .app)
     }
 
     func handleScenePhaseChange(_ phase: ScenePhase) {
         switch phase {
         case .inactive, .background:
+            if mgr.showrespring {
+                mgr.cancelRespringWatchdog()
+            }
             handleBackgroundTransition()
             globallogger.stopcapture()
         case .active:
+            if mgr.showrespring {
+                mgr.dismissRespringOverlay()
+            }
             globallogger.capture()
         @unknown default:
             break
@@ -141,6 +159,31 @@ private extension SwissKnifeApp {
 
     func handleIncomingFile(_ url: URL) {
         let ext = url.pathExtension.lowercased()
+        if ext == "swissprofile" {
+            let accessing = url.startAccessingSecurityScopedResource()
+            let documentsDir = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first!
+            let destinationURL = documentsDir.appendingPathComponent(url.lastPathComponent)
+            try? FileManager.default.removeItem(at: destinationURL)
+            do {
+                try FileManager.default.copyItem(at: url, to: destinationURL)
+            } catch {
+                if let data = try? Data(contentsOf: url), !data.isEmpty {
+                    try? data.write(to: destinationURL, options: [.atomic])
+                }
+            }
+            if accessing { url.stopAccessingSecurityScopedResource() }
+
+            _Concurrency.Task { @MainActor in
+                do {
+                    let profile = try await PresetManager.shared.importProfileFile(from: destinationURL)
+                    PresetManager.shared.notice = L("Импортирован пресет «%@».", profile.name)
+                } catch {
+                    PresetManager.shared.errorMessage = L("Не удалось импортировать пресет: %@", error.localizedDescription)
+                }
+                NotificationCenter.default.post(name: .swissKnifeOpenPresets, object: nil)
+            }
+            return
+        }
         if ext == "passthm" || ext == "tendies" {
             let accessing = url.startAccessingSecurityScopedResource()
             defer { if accessing { url.stopAccessingSecurityScopedResource() } }

@@ -17,6 +17,7 @@ extension PosterManager {
 
     private func ensureEscapeCoreReady() throws {
         guard BQCoreInit() else {
+            ExploitLog.error("Escape", "BQCoreInit не прошёл — проверьте App Group и подпись.")
             throw NSError(
                 domain: BQErrorDomain,
                 code: -1,
@@ -26,9 +27,11 @@ extension PosterManager {
     }
 
     private func withEscapeLink<T>(targetPath: String, body: (String) throws -> T) throws -> T {
+        ExploitLog.debug("Escape", "Запрос ссылки доступа к \(targetPath)…")
         var linkPtr: NSString?
         let handle = BQEscape(targetPath, &linkPtr)
         guard handle >= 0, let link = linkPtr as String?, !link.isEmpty else {
+            ExploitLog.error("Escape", "BQEscape не выдал доступ к \(targetPath) (код \(handle)).")
             throw NSError(
                 domain: BQErrorDomain,
                 code: Int(handle),
@@ -36,7 +39,14 @@ extension PosterManager {
             )
         }
         defer { BQEndEscape(handle) }
-        return try body(link)
+        do {
+            let result = try body(link)
+            ExploitLog.debug("Escape", "Операция с \(targetPath) завершена.")
+            return result
+        } catch {
+            ExploitLog.failure("Escape", "операция с \(targetPath)", error: error)
+            throw error
+        }
     }
 
     private func removeDirectoryItemsEscape(at linkPath: String, fileManager: FileManager) -> (removed: Int, errors: [String]) {
@@ -83,6 +93,7 @@ extension PosterManager {
 
     func applyTendiesEscape(fileURL: URL, completion: @escaping (Bool, String) -> Void) {
         guard !isInstalling else { return }
+        ExploitLog.info("Escape", "Применение .tendies через Escape: \(fileURL.lastPathComponent).")
 
         Task {
             await MainActor.run {
@@ -154,6 +165,7 @@ extension PosterManager {
                 }
 
                 stopLiveProgressEngine()
+                ExploitLog.success("Escape", "Пакет .tendies применён через Escape: \(appliedCount) элементов.")
                 await MainActor.run {
                     self.currentTargetProgress = 1.0
                     self.oldVal = 1.0
@@ -165,6 +177,7 @@ extension PosterManager {
             } catch {
                 stopLiveProgressEngine()
                 let errMsg = error.localizedDescription
+                ExploitLog.failure("Escape", "applyTendiesEscape", error: error)
                 await MainActor.run {
                     self.isInstalling = false
                     self.errorMessage = errMsg
@@ -177,6 +190,7 @@ extension PosterManager {
 
     func fixBugEscape(completion: @escaping (Bool, String) -> Void) {
         guard !isInstalling else { return }
+        ExploitLog.info("Escape", "Сброс коллекций обоев (fixBugEscape).")
 
         isInstalling = true
         errorMessage = nil
@@ -207,6 +221,7 @@ extension PosterManager {
                     fileManager: fm
                 )
 
+                ExploitLog.success("Escape", "Коллекции сброшены через Escape: удалено \(removed).")
                 DispatchQueue.main.async {
                     self.stopLiveProgressEngine()
                     self.currentTargetProgress = 1.0
@@ -218,6 +233,7 @@ extension PosterManager {
                 }
             } catch {
                 let errMsg = error.localizedDescription
+                ExploitLog.failure("Escape", "fixBugEscape", error: error)
                 DispatchQueue.main.async {
                     self.stopLiveProgressEngine()
                     self.isInstalling = false
@@ -231,6 +247,7 @@ extension PosterManager {
 
     func purgeAllSectionsEscape(completion: @escaping (Bool, String) -> Void) {
         guard !isInstalling else { return }
+        ExploitLog.info("Escape", "Полная очистка обоев через Escape.")
 
         isInstalling = true
         errorMessage = nil
@@ -285,17 +302,20 @@ extension PosterManager {
                     self.stopLiveProgressEngine()
                     self.isInstalling = false
                     if anySuccess && errors.isEmpty {
+                        ExploitLog.success("Escape", "Все обои удалены через Escape: \(totalRemoved) объектов.")
                         self.currentTargetProgress = 1.0
                         self.oldVal = 1.0
                         self.progress = 1.0
                         self.statusMessage = L("Все обои удалены (Escape)")
                         completion(true, L("Удалено объектов: %@ в режиме Escape.", String(totalRemoved)))
                     } else if anySuccess || totalRemoved > 0 {
+                        ExploitLog.warning("Escape", "Очистка Escape частичная: удалено \(totalRemoved), ошибок \(errors.count).")
                         let summary = L("Удалено объектов: %@.\nОшибки:\n%@", String(totalRemoved), errors.joined(separator: "\n"))
                         self.errorMessage = summary
                         self.statusMessage = L("Очищено частично (Escape)")
                         completion(true, summary)
                     } else {
+                        ExploitLog.error("Escape", "Не удалось очистить разделы обоев через Escape: \(errors.joined(separator: "; "))")
                         let msg = errors.isEmpty ? L("Не удалось очистить разделы обоев через Escape.") : errors.joined(separator: "\n")
                         self.errorMessage = msg
                         self.statusMessage = msg

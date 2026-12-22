@@ -129,6 +129,13 @@ struct SwissKnifeThemedApp: Identifiable, Hashable {
             let sourceURL = bundleURL.appendingPathComponent(pngIconPath)
 
             guard fm.fileExists(atPath: sourceURL.path) else { continue }
+            SafetyNetStore.captureBeforeWrite(
+                targetPath: sourceURL.path,
+                accessPath: sourceURL.path,
+                feature: .icons,
+                engine: nil,
+                title: L("Икон-темы")
+            )
             if fm.fileExists(atPath: newURL.path) {
                 continue
             } else if fm.fileExists(atPath: legacyURL.path) {
@@ -295,6 +302,11 @@ final class IconThemeManager: ObservableObject {
 
     func theme(named name: String) -> SwissKnifeIconTheme? {
         themes.first(where: { $0.name == name })
+    }
+
+    func exportThemeDirectory(named name: String) -> URL? {
+        let url = IconStoragePaths.rawThemesDir.appendingPathComponent(name, isDirectory: true)
+        return fm.fileExists(atPath: url.path) ? url : nil
     }
 
     func saveSelection() {

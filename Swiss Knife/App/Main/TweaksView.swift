@@ -67,6 +67,16 @@ struct TweaksView: View {
                     )
                 }
             }
+            if supports(.mobileGestalt) {
+                NavigationLink(destination: GestaltEditorView()) {
+                    tweakRow(
+                        title: "Gestalt Editor",
+                        subtitle: "Редактирование скрытых функций через MobileGestalt",
+                        iconName: "slider.horizontal.3",
+                        color: .purple
+                    )
+                }
+            }
             if supports(.fonts) {
                 NavigationLink(destination: FontCustomizerView(mgr: mgr)) {
                     tweakRow(title: "Системный шрифт", subtitle: "Инструкция: внедрение кастомных шрифтов OpenType / TrueType", iconName: "textformat.size", color: .orange)
@@ -75,6 +85,11 @@ struct TweaksView: View {
             if supports(.lockscreenFootnote) {
                 NavigationLink(destination: LockscreenFootnoteView(mgr: mgr)) {
                     tweakRow(title: "Подпись экрана блокировки", subtitle: "Инструкция: кастомная текстовая строка под полосой Home Bar", iconName: "character.cursor.ibeam", color: .green)
+                }
+            }
+            if supports(.walletCard) {
+                NavigationLink(destination: WalletCardView(mgr: mgr)) {
+                    tweakRow(title: "Карты кошелька", subtitle: "Инструкция: замена изображения карт и пропусков в приложении «Кошелёк»", iconName: "creditcard.fill", color: .indigo)
                 }
             }
             if ExploitFeature.allCases.allSatisfy({ !supports($0) }) {

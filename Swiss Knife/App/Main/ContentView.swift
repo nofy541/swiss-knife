@@ -14,6 +14,7 @@ nonisolated enum ExploitEngine: String, CaseIterable, Identifiable {
     case sparseRestore = "SparseRestore"
     case bookRestore = "BookRestore"
     case posterRestore = "PosterRestore"
+    case dopamine = "Dopamine"
     var id: String { self.rawValue }
 }
 
@@ -23,46 +24,58 @@ nonisolated enum ExploitFeature: CaseIterable {
     case wallpapers
     case fonts
     case lockscreenFootnote
+    case mobileGestalt
+    case walletCard
 }
 
 extension ExploitEngine {
-
-
     nonisolated func supports(_ feature: ExploitFeature, sandboxReady: Bool = true) -> Bool {
-        // Screen resolution settings are wired to the hotd0g engine only.
-        if feature == .resolution { return self == .hotd0g || self == .jailbreak }
+        guard FeatureAvailability.isSupported(feature) else { return false }
+        let dopamineRooted = self == .dopamine && DopamineEngine.isRooted
+        if feature == .resolution { return self == .hotd0g || self == .jailbreak || dopamineRooted }
+        if feature == .mobileGestalt { return self == .hotd0g || self == .jailbreak || dopamineRooted }
         if self == .jailbreak { return true }
+        if self == .dopamine { return dopamineRooted }
         if self == .bookRestore { return feature == .passcode }
 
         switch feature {
+        case .mobileGestalt:
+            return self == .hotd0g || self == .jailbreak
         case .resolution:
             return self == .hotd0g
         case .passcode:
             switch self {
-            case .darkSword, .airlift, .sparseRestore, .macDirtyCow, .hotd0g, .kfd:
+            case .darkSword, .airlift, .sparseRestore, .macDirtyCow, .hotd0g, .kfd, .escape, .worseQuery:
                 return true
-            case .escape, .worseQuery, .bookRestore, .posterRestore, .jailbreak:
+            case .bookRestore, .posterRestore, .jailbreak, .dopamine:
                 return false
             }
         case .wallpapers:
             switch self {
             case .darkSword, .airlift, .escape, .worseQuery, .hotd0g, .posterRestore:
                 return true
-            case .sparseRestore, .bookRestore, .macDirtyCow, .kfd, .jailbreak:
+            case .sparseRestore, .bookRestore, .macDirtyCow, .kfd, .jailbreak, .dopamine:
                 return false
             }
         case .fonts:
             switch self {
             case .darkSword, .macDirtyCow, .kfd:
                 return true
-            case .airlift, .sparseRestore, .bookRestore, .escape, .worseQuery, .hotd0g, .posterRestore, .jailbreak:
+            case .airlift, .sparseRestore, .bookRestore, .escape, .worseQuery, .hotd0g, .posterRestore, .jailbreak, .dopamine:
                 return false
             }
         case .lockscreenFootnote:
             switch self {
             case .darkSword, .kfd, .macDirtyCow:
                 return true
-            case .airlift, .sparseRestore, .bookRestore, .escape, .worseQuery, .hotd0g, .posterRestore, .jailbreak:
+            case .airlift, .sparseRestore, .bookRestore, .escape, .worseQuery, .hotd0g, .posterRestore, .jailbreak, .dopamine:
+                return false
+            }
+        case .walletCard:
+            switch self {
+            case .hotd0g:
+                return true
+            case .darkSword, .macDirtyCow, .kfd, .escape, .worseQuery, .airlift, .sparseRestore, .bookRestore, .posterRestore, .jailbreak, .dopamine:
                 return false
             }
         }
@@ -73,14 +86,11 @@ extension ExploitEngine {
     }
 }
 
-
-
 enum FluidSpring {
     static let pressExpand = Animation.spring(response: 0.13, dampingFraction: 0.90, blendDuration: 0)
     static let interactive = Animation.spring(response: 0.16, dampingFraction: 1.0, blendDuration: 0)
     static let snappy = Animation.spring(response: 0.26, dampingFraction: 1.0, blendDuration: 0)
     static let smooth = Animation.spring(response: 0.36, dampingFraction: 1.0, blendDuration: 0)
-
     static let liquid = Animation.spring(response: 0.34, dampingFraction: 0.72, blendDuration: 0)
 }
 
@@ -90,7 +100,6 @@ enum Metrics {
     static let cardRadius: CGFloat = 16
     static let formRowInsets = EdgeInsets(top: 10, leading: 16, bottom: 10, trailing: 16)
 }
-
 
 func tileGradient(_ color: Color) -> LinearGradient {
     LinearGradient(
@@ -102,7 +111,6 @@ func tileGradient(_ color: Color) -> LinearGradient {
 
 struct FluidPressButtonStyle: ButtonStyle {
     var scaleAmount: CGFloat = 0.97
-
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     func makeBody(configuration: Configuration) -> some View {
@@ -115,7 +123,6 @@ struct FluidPressButtonStyle: ButtonStyle {
 
 struct AdaptivePalette {
     let isDark: Bool
-
     var accent: Color { .accentColor }
     var canvasBackground: Color { Color(.systemGroupedBackground) }
     var cardBackground: Color { Color(.secondarySystemGroupedBackground) }
@@ -126,7 +133,6 @@ typealias PasscodeFluidSpring = FluidSpring
 typealias PosterFluidSpring = FluidSpring
 typealias PasscodeFluidPressButtonStyle = FluidPressButtonStyle
 typealias PosterFluidPressButtonStyle = FluidPressButtonStyle
-
 
 struct IconTile<Glyph: View>: View {
     var tint: Color
@@ -142,8 +148,6 @@ struct IconTile<Glyph: View>: View {
         .frame(width: size, height: size)
     }
 }
-
-
 
 struct ActionRowLabel: View {
     let title: String
@@ -238,6 +242,7 @@ struct ContentView: View {
 
     @State private var hasAppGroup: Bool = false
     @State private var activeNavigationRoute: ActiveRoute? = nil
+    @State private var showPresetsSheet: Bool = false
 
     enum ActiveRoute: Hashable {
         case passcode
@@ -253,6 +258,13 @@ struct ContentView: View {
     @State private var kfdReady: Bool = false
     @State private var kfdBusy: Bool = false
     @State private var kfdErrorMessage: String? = nil
+    @State private var mdcBusy: Bool = false
+    @State private var mdcReady: Bool = false
+    @State private var mdcErrorMessage: String? = nil
+    @State private var dopamineSupported: Bool = false
+    @State private var dopamineBusy: Bool = false
+    @State private var dopamineErrorMessage: String? = nil
+    @State private var dopamineLog: String? = nil
 
     private var activeEngines: [ExploitEngine] {
         unlockAllExploits ? ExploitEngine.allCases : cachedEngines
@@ -312,6 +324,14 @@ struct ContentView: View {
                         kfdStatusSection
                     }
 
+                    if selectedExploit == .macDirtyCow {
+                        mdcControlSection
+                    }
+
+                    if selectedExploit == .dopamine {
+                        dopamineControlSection
+                    }
+
                     exploitStatusSection
 
                     if selectedExploit?.supports(.passcode, sandboxReady: mgr.sbxready) == true {
@@ -334,7 +354,17 @@ struct ContentView: View {
                         fontSection
                     }
 
+                    if selectedExploit?.supports(.mobileGestalt, sandboxReady: mgr.sbxready) == true {
+                        mobileGestaltSection
+                    }
+
+                    if selectedExploit?.supports(.walletCard, sandboxReady: mgr.sbxready) == true {
+                        walletCardSection
+                    }
+
                     dataCenterSection
+
+                    safetyAndPresetsSection
 
                     actionsSection
 
@@ -377,6 +407,7 @@ struct ContentView: View {
                 recomputeEnginesAsync()
             }
             .compatibleOnChange(of: selectedExploitRaw) { oldValue, newValue in
+                ExploitLog.info("Swiss Knife", "Выбран движок: \(newValue).", category: .app)
                 if oldValue == ExploitEngine.kfd.rawValue, newValue != oldValue {
                     KFDEngine.shutdown()
                     kfdReady = false
@@ -392,6 +423,15 @@ struct ContentView: View {
             }
         }
         .navigationViewStyle(.stack)
+        .onReceive(NotificationCenter.default.publisher(for: .swissKnifeOpenPresets)) { _ in
+            showPresetsSheet = true
+        }
+        .sheet(isPresented: $showPresetsSheet) {
+            NavigationView {
+                PresetsView(mgr: mgr)
+            }
+            .navigationViewStyle(.stack)
+        }
     }
 
     private func recomputeEnginesAsync() {
@@ -423,15 +463,23 @@ struct ContentView: View {
             let kfdSupported = KFDEngine.isSupported
             if kfdSupported { engines.append(.kfd) }
             if PosterRestoreEngine.isSupported(os: os) { engines.append(.posterRestore) }
+            let dopamineSupported = DopamineEngine.isSupported
+            if dopamineSupported { engines.append(.dopamine) }
 
             let availableEngines = engines
             let finalEngines = forceUnlockAll ? ExploitEngine.allCases : availableEngines
+            ExploitLog.info(
+                "Swiss Knife",
+                "Проверка движков завершена: доступно \(availableEngines.map(\.rawValue).joined(separator: ", ")); показано \(finalEngines.map(\.rawValue).joined(separator: ", ")).",
+                category: .app
+            )
 
             DispatchQueue.main.async {
                 self.hasAppGroup = appGroupAvailable
                 self.cachedEngines = availableEngines
                 self.kfdSupported = kfdSupported
                 self.kfdReady = KFDEngine.isReady
+                self.dopamineSupported = dopamineSupported
                 if !finalEngines.contains(where: { $0.rawValue == self.selectedExploitRaw }),
                    let first = finalEngines.first {
                     self.selectedExploitRaw = first.rawValue
@@ -583,12 +631,9 @@ struct ContentView: View {
     private static func isJailbreakSupported() -> Bool {
         let fm = FileManager.default
 
-        // Классический jailbreak/root.
         if geteuid() == 0 || getuid() == 0 { return true }
         if fm.fileExists(atPath: "/var/jb") || fm.fileExists(atPath: "/private/var/jb") { return true }
 
-        // TrollStore / привилегированная подпись: приложение получает entitlements
-        // platform-application или no-sandbox и может обращаться к системным путям.
         if let task = SecTaskCreateFromSelf(nil) {
             for key in ["platform-application", "com.apple.private.security.no-sandbox"] {
                 if let value = SecTaskCopyValueForEntitlement(task, key as CFString, nil) as? Bool, value {
@@ -597,7 +642,6 @@ struct ContentView: View {
             }
         }
 
-        // Практическая проверка: обычное песочное приложение не может читать эти каталоги Cosmetic.
         if (try? fm.contentsOfDirectory(atPath: "/private/var/mobile/Containers/Data/Application")) != nil { return true }
         if (try? fm.contentsOfDirectory(atPath: "/private/var/mobile/Library/Preferences")) != nil { return true }
         if (try? fm.contentsOfDirectory(atPath: "/var/mobile/Containers/Data/Application")) != nil { return true }
@@ -645,13 +689,17 @@ struct ContentView: View {
     }
 
     private func startExploitManually() {
-        guard !isdebugged() else { return }
+        guard !isdebugged() else {
+            ExploitLog.warning("DarkSword", "Запуск заблокирован: приложение под отладчиком.")
+            return
+        }
         let isReady = (mgr.vfsready && mgr.sbxready) || mgr.dsready
         if isReady {
             if mgr.dsready { handleKernelReady() }
             return
         }
         guard !mgr.dsrunning else { return }
+        ExploitLog.info("DarkSword", "Ручной запуск эксплойта из главного экрана.")
         DispatchQueue.global(qos: .userInitiated).async {
             offsets_init()
             DispatchQueue.main.async { self.mgr.run() }
@@ -671,7 +719,7 @@ struct ContentView: View {
             DispatchQueue.main.async {
                 self.mgr.hasOffsets = dlkc
                 self.dlingkcache = false
-                if dlkc { initializeSystemIfNeeded() }
+                if dlkc { self.initializeSystemIfNeeded() }
             }
         }
     }
@@ -747,6 +795,7 @@ struct ContentView: View {
         guard !hotd0gBusy, !hotd0gReady else { return }
         hotd0gBusy = true
         hotd0gErrorMessage = nil
+        ExploitLog.info("hotd0g", "Ручной запуск hotd0g из главного экрана.")
         DispatchQueue.global(qos: .userInitiated).async {
             do {
                 try Hotd0gEngine.prepare()
@@ -756,6 +805,7 @@ struct ContentView: View {
                 }
             } catch {
                 let message = error.localizedDescription
+                ExploitLog.error("hotd0g", "Запуск не удался: \(message)")
                 DispatchQueue.main.async {
                     self.hotd0gReady = false
                     self.hotd0gBusy = false
@@ -801,6 +851,7 @@ struct ContentView: View {
         guard kfdSupported, !kfdBusy, !kfdReady else { return }
         kfdBusy = true
         kfdErrorMessage = nil
+        ExploitLog.info("KFD", "Ручной запуск KFD из главного экрана.")
         DispatchQueue.global(qos: .userInitiated).async {
             do {
                 try KFDEngine.prepare()
@@ -810,6 +861,7 @@ struct ContentView: View {
                 }
             } catch {
                 let message = error.localizedDescription
+                ExploitLog.error("KFD", "Запуск не удался: \(message)")
                 DispatchQueue.main.async {
                     self.kfdReady = false
                     self.kfdBusy = false
@@ -823,11 +875,173 @@ struct ContentView: View {
         guard !kfdBusy else { return }
         kfdBusy = true
         kfdErrorMessage = nil
+        ExploitLog.info("KFD", "Остановка KFD из главного экрана.")
         DispatchQueue.global(qos: .userInitiated).async {
             KFDEngine.shutdown()
             DispatchQueue.main.async {
                 self.kfdReady = false
                 self.kfdBusy = false
+            }
+        }
+    }
+
+    private var mdcControlSection: some View {
+        Section {
+            ActionRowLabel(
+                title: mdcReady ? "MacDirtyCow запущен" : "MacDirtyCow готов к запуску",
+                subtitle: mdcReady
+                    ? "Доступ к системным файлам открыт: можно применять твики и темы"
+                    : "Нажмите «Запустить эксплойт», чтобы открыть доступ к системным файлам",
+                systemImage: mdcReady ? "checkmark.shield.fill" : "play.shield.fill",
+                tint: mdcReady ? .green : .orange,
+                titleColor: mdcReady ? .green : .primary,
+                isBusy: mdcBusy
+            )
+
+            if let mdcErrorMessage, !mdcErrorMessage.isEmpty {
+                Text(mdcErrorMessage)
+                    .font(.footnote)
+                    .foregroundColor(.red)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
+            Button(action: startMDC) {
+                ActionRowLabel(
+                    title: mdcReady ? "Эксплойт уже запущен" : "Запустить эксплойт",
+                    subtitle: "CVE-2022-46689 · патч tccd и доступ к системным файлам",
+                    systemImage: mdcReady ? "checkmark.circle.fill" : "play.circle.fill",
+                    tint: mdcReady ? .green : .accentColor
+                )
+            }
+            .disabled(mdcBusy || mdcReady)
+
+            NavigationLink(destination: MDCTweaksView(mgr: mgr)) {
+                ActionRowLabel(
+                    title: "Твики SpringBoard",
+                    subtitle: "Dock, фон модулей, Медиатека и баннеры уведомлений",
+                    systemImage: "slider.horizontal.3",
+                    tint: .purple
+                )
+            }
+        } header: {
+            CustomSectionHeader(title: "MacDirtyCow", icon: "wrench.and.screwdriver")
+        } footer: {
+            Text(L("MacDirtyCow работает на iOS 15.0–16.1.2. После применения твиков перезагрузите SpringBoard; выключение переключателя возвращает оригинальные файлы."))
+        }
+    }
+
+    private func startMDC() {
+        guard !mdcBusy, !mdcReady else { return }
+        mdcBusy = true
+        mdcErrorMessage = nil
+        ExploitLog.info("MacDirtyCow", "Ручной запуск эксплойта из главного экрана.")
+        DispatchQueue.global(qos: .userInitiated).async {
+            grant_full_disk_access { error in
+                DispatchQueue.main.async {
+                    self.mdcBusy = false
+                    if let error {
+                        self.mdcReady = false
+                        self.mdcErrorMessage = error.localizedDescription
+                        ExploitLog.failure("MacDirtyCow", "grant_full_disk_access", error: error)
+                    } else {
+                        self.mdcReady = true
+                        self.mdcErrorMessage = nil
+                        ExploitLog.success("MacDirtyCow", "Эксплойт запущен, доступ к системным файлам открыт.")
+                    }
+                }
+            }
+        }
+    }
+
+    private var dopamineControlSection: some View {
+        Section {
+            ActionRowLabel(
+                title: dopamineBusy
+                    ? "Выполнение kernel-эксплойта…"
+                    : (dopamineSupported ? "Dopamine готов к запуску" : "Dopamine не поддерживается"),
+                subtitle: dopamineSupported
+                    ? L("Эксплойт: %@ · %@", DopamineEngine.preferredExploitName ?? "—", DopamineEngine.deviceDescription)
+                    : "Нет kernel-эксплойта для этой модели, версии iOS и сборки.",
+                systemImage: dopamineBusy ? "gearshape.fill" : (dopamineSupported ? "checkmark.shield.fill" : "xmark.shield.fill"),
+                tint: dopamineSupported ? .green : .red,
+                titleColor: dopamineSupported ? .green : .primary,
+                isBusy: dopamineBusy
+            )
+
+            Text(DopamineEngine.hasKernelcache
+                 ? L("Kernelcache уже доступен локально.")
+                 : L("Kernelcache, SPTM и TXM будут найдены в preboot или загружены автоматически (как в Dopamine)."))
+                .font(.footnote)
+                .foregroundColor(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+
+            if let dopamineErrorMessage, !dopamineErrorMessage.isEmpty {
+                Text(dopamineErrorMessage)
+                    .font(.footnote)
+                    .foregroundColor(.red)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
+            if let dopamineLog, !dopamineLog.isEmpty {
+                DisclosureGroup("Журнал Dopamine") {
+                    Text(dopamineLog)
+                        .font(.caption.monospaced())
+                        .foregroundColor(.secondary)
+                        .textSelection(.enabled)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+            }
+
+            Button(action: startDopamine) {
+                ActionRowLabel(
+                    title: "Запустить Dopamine и получить Root",
+                    subtitle: "Kernel exploit → XPF offsets → root + no-sandbox + platform binary",
+                    systemImage: "play.circle.fill",
+                    tint: .accentColor
+                )
+            }
+            .disabled(dopamineBusy || !dopamineSupported || !DopamineEngine.runtimeBundled)
+        } header: {
+            CustomSectionHeader(title: "Dopamine Root", icon: "bolt.shield")
+        } footer: {
+            Text(L("Используются kernel-эксплойты Dopamine. После успешного запуска приложение переключится в режим Root/Jailbreak, и функции станут доступны напрямую. Права действуют до перезапуска приложения."))
+        }
+    }
+
+    private func startDopamine() {
+        guard !dopamineBusy, dopamineSupported else { return }
+        guard DopamineEngine.runtimeBundled else {
+            dopamineErrorMessage = DopamineEngineError.runtimeMissing.localizedDescription
+            return
+        }
+
+        dopamineBusy = true
+        dopamineErrorMessage = nil
+        dopamineLog = nil
+        ExploitLog.info("Dopamine", "Запуск kernel-эксплойта: \(DopamineEngine.preferredExploitName ?? "—").")
+
+        DispatchQueue.global(qos: .userInitiated).async {
+            let result = DopamineEngine.run()
+            if case .success = result {
+                // Root-owned app data (including Gestalt backups) would not be
+                // writable after returning to the normal mobile uid.
+                AppStoragePermissions.repairIfRoot()
+            }
+            DispatchQueue.main.async {
+                self.dopamineBusy = false
+                switch result {
+                case .success(let log):
+                    self.dopamineLog = log
+                    self.dopamineErrorMessage = nil
+                    ExploitLog.success("Dopamine", "Права root получены, переключаюсь в режим Root/Jailbreak.")
+                    if !self.cachedEngines.contains(.jailbreak) {
+                        self.cachedEngines.append(.jailbreak)
+                    }
+                    self.selectedExploitRaw = ExploitEngine.jailbreak.rawValue
+                case .failure(let error):
+                    self.dopamineErrorMessage = error.localizedDescription
+                    ExploitLog.error("Dopamine", "Запуск не удался: \(error.localizedDescription)")
+                }
             }
         }
     }
@@ -896,6 +1110,33 @@ struct ContentView: View {
         }
     }
 
+    private var mobileGestaltSection: some View {
+        Section(header: CustomSectionHeader(title: "MobileGestalt", icon: "slider.horizontal.3")) {
+            NavigationLink {
+                GestaltEditorView()
+            } label: {
+                ActionRowLabel(
+                    title: "Gestalt Editor",
+                    subtitle: "Редактирование скрытых функций через MobileGestalt",
+                    systemImage: "slider.horizontal.3",
+                    tint: .purple
+                )
+            }
+        }
+    }
+
+    private var walletCardSection: some View {
+        Section(header: CustomSectionHeader(title: "Кошелёк", icon: "creditcard")) {
+            NavigationLink { WalletCardView(mgr: mgr) } label: {
+                ActionRowLabel(
+                    title: "Карты кошелька",
+                    subtitle: "Замена изображения карт и пропусков в приложении «Кошелёк»",
+                    systemImage: "creditcard.fill", tint: .indigo
+                )
+            }
+        }
+    }
+
     private var dataCenterSection: some View {
         Section(header: CustomSectionHeader(title: "Библиотека", icon: "tray.full")) {
             NavigationLink { DataCenterView() } label: {
@@ -904,6 +1145,27 @@ struct ContentView: View {
                     subtitle: "Темы, обои, резервные копии и управление хранилищем",
                     systemImage: "tray.full.fill",
                     tint: .pink
+                )
+            }
+        }
+    }
+
+    private var safetyAndPresetsSection: some View {
+        Section(header: CustomSectionHeader(title: "Защита и профили", icon: "shield.lefthalf.filled")) {
+            NavigationLink { SafetyNetView(mgr: mgr) } label: {
+                ActionRowLabel(
+                    title: "Safety Net — откат изменений",
+                    subtitle: "Снимки оригиналов, автоматический откат всех твиков и проверка состояния",
+                    systemImage: "arrow.uturn.backward.circle.fill",
+                    tint: .green
+                )
+            }
+            NavigationLink { PresetsView(mgr: mgr) } label: {
+                ActionRowLabel(
+                    title: "Пресеты и профили",
+                    subtitle: "Сохранить набор настроек и файлов, применить одной кнопкой, поделиться по ссылке или QR",
+                    systemImage: "square.stack.3d.up.fill",
+                    tint: .blue
                 )
             }
         }

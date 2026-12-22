@@ -477,29 +477,42 @@ extension PosterManager {
     }
 
     nonisolated private static func withTargetAccess<T>(path: String, group: String, createDir: Bool = true, requireWritable: Bool = true, body: () throws -> T) throws -> T {
+        ExploitLog.debug("WorseQuery", "Запрос доступа к \(path) (группа \(group)).", category: .system)
         let handle = acquireWorseQueryHandle(path: path, group: group, createDir: createDir)
         guard handle >= 0 else {
+            ExploitLog.error("WorseQuery", "worse_query не выдал доступ к \(path) (код \(handle)).", category: .system)
             throw PosterWorseQueryError.grantFailed(code: handle, target: path, group: group)
         }
-        defer { worse_query_release(handle) }
+        defer {
+            worse_query_release(handle)
+            ExploitLog.debug("WorseQuery", "Дескриптор доступа освобождён для \(path).", category: .system)
+        }
 
         let fm = FileManager.default
         if fm.fileExists(atPath: path) {
             let readable = fm.isReadableFile(atPath: path)
             let writable = !requireWritable || fm.isWritableFile(atPath: path)
             if !readable || !writable {
+                ExploitLog.error("WorseQuery", "Путь \(path) недоступен для \(requireWritable ? "записи" : "чтения").", category: .system)
                 throw PosterWorseQueryError.notReadableOrWritable(target: path, group: group)
             }
         }
 
-        return try body()
+        do {
+            return try body()
+        } catch {
+            ExploitLog.failure("WorseQuery", "операция с \(path)", error: error)
+            throw error
+        }
     }
 
     func applyTendiesWorseQuery(fileURL: URL, completion: @escaping (Bool, String) -> Void) {
         guard !isInstalling else { return }
+        ExploitLog.info("WorseQuery", "Применение .tendies через WorseQuery: \(fileURL.lastPathComponent).")
 
         guard let group = Self.resolveWorseQueryAppGroup() else {
             let msg = PosterWorseQueryError.missingAppGroup.localizedDescription
+            ExploitLog.error("WorseQuery", "App Group недоступен: \(msg)")
             DispatchQueue.main.async {
                 self.errorMessage = msg
                 self.statusMessage = msg
@@ -613,6 +626,7 @@ extension PosterManager {
                 }
 
                 stopLiveProgressEngine()
+                ExploitLog.success("WorseQuery", "Пакет .tendies применён: раздел \(section.rawValue), файлов \(completedItems).")
                 await MainActor.run {
                     self.currentTargetProgress = 1.0
                     self.oldVal = 1.0
@@ -624,6 +638,7 @@ extension PosterManager {
             } catch {
                 stopLiveProgressEngine()
                 let errMsg = error.localizedDescription
+                ExploitLog.failure("WorseQuery", "applyTendiesWorseQuery", error: error)
                 await MainActor.run {
                     self.isInstalling = false
                     self.errorMessage = errMsg
@@ -640,9 +655,11 @@ extension PosterManager {
 
     func purgeAllSectionsWorseQuery(completion: @escaping (Bool, String) -> Void) {
         guard !isInstalling else { return }
+        ExploitLog.info("WorseQuery", "Полная очистка данных обоев через WorseQuery.")
 
         guard let group = Self.resolveWorseQueryAppGroup() else {
             let msg = PosterWorseQueryError.missingAppGroup.localizedDescription
+            ExploitLog.error("WorseQuery", "App Group недоступен: \(msg)")
             DispatchQueue.main.async {
                 self.errorMessage = msg
                 self.statusMessage = msg
@@ -695,15 +712,18 @@ extension PosterManager {
             DispatchQueue.main.async {
                 self.isInstalling = false
                 if totalRemoved > 0 && errors.isEmpty {
+                    ExploitLog.success("WorseQuery", "Все данные обоев удалены: \(totalRemoved) объектов.")
                     let summary = L("Удалено объектов: %@ (%@). Перезапустите PosterBoard или устройство.", String(totalRemoved), clearedLabels.joined(separator: ", "))
                     self.statusMessage = L("Все данные обоев удалены")
                     completion(true, summary)
                 } else if totalRemoved > 0 {
+                    ExploitLog.warning("WorseQuery", "Частичная очистка: удалено \(totalRemoved), ошибок \(errors.count).")
                     let summary = L("Частично удалено объектов: %@ (%@).\nОшибки доступа/удаления:\n%@", String(totalRemoved), clearedLabels.joined(separator: ", "), errors.joined(separator: "\n"))
                     self.errorMessage = summary
                     self.statusMessage = L("Очищено частично")
                     completion(true, summary)
                 } else {
+                    ExploitLog.error("WorseQuery", "Очистка не удалась: \(errors.joined(separator: "; "))")
                     let msg = errors.isEmpty
                         ? L("Не найдено элементов для удаления в хранилище PosterBoard (группа: %@).", group)
                         : errors.joined(separator: "\n")
@@ -717,9 +737,11 @@ extension PosterManager {
 
     private func purgeSectionWorseQuery(_ section: PosterStoreSection, completion: @escaping (Bool, String) -> Void) {
         guard !isInstalling else { return }
+        ExploitLog.info("WorseQuery", "Сброс раздела \(section.rawValue) через WorseQuery.")
 
         guard let group = Self.resolveWorseQueryAppGroup() else {
             let msg = PosterWorseQueryError.missingAppGroup.localizedDescription
+            ExploitLog.error("WorseQuery", "App Group недоступен: \(msg)")
             DispatchQueue.main.async {
                 self.errorMessage = msg
                 self.statusMessage = msg
@@ -730,6 +752,7 @@ extension PosterManager {
 
         guard let containerPath = resolvePosterBoardContainerPath() else {
             let msg = PosterWorseQueryError.containerNotFound.localizedDescription
+            ExploitLog.error("WorseQuery", "Контейнер PosterBoard не найден: \(msg)")
             DispatchQueue.main.async {
                 self.errorMessage = msg
                 self.statusMessage = msg
@@ -759,10 +782,12 @@ extension PosterManager {
                 DispatchQueue.main.async {
                     self.isInstalling = false
                     self.statusMessage = L("Раздел %@ сброшен", section.rawValue)
+                    ExploitLog.success("WorseQuery", "Раздел \(section.rawValue) сброшен через WorseQuery.")
                     completion(true, L("Раздел %@ успешно сброшен через WorseQuery.", section.rawValue))
                 }
             } catch {
                 let errMsg = error.localizedDescription
+                ExploitLog.failure("WorseQuery", "purgeSectionWorseQuery(\(section.rawValue))", error: error)
                 DispatchQueue.main.async {
                     self.isInstalling = false
                     self.errorMessage = errMsg

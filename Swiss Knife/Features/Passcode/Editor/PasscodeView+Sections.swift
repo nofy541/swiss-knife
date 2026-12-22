@@ -235,6 +235,12 @@ extension PasscodeView {
             }
 
             Button {
+                hapticThrottler.impact(lightHaptic); showChromaKeyPhotoPicker = true
+            } label: {
+                badgeRowLabel("Удалить фон (хромакей)", icon: "scissors", tint: .pink)
+            }
+
+            Button {
                 hapticThrottler.impact(lightHaptic)
                 if calibration.makeCirclesEnabled && hasCircleArtwork {
                     withAnimation(PasscodeFluidSpring.smooth) { convertToImageModeFromCircles() }
@@ -247,6 +253,7 @@ extension PasscodeView {
                     }
                     if targetMode { updateCirclePreview() } else { updatePreview() }
                 }
+
             } label: {
                 badgeRowLabel(calibration.makeCirclesEnabled ? "Перейти в режим изображения" : "Перейти в режим кружков", icon: calibration.makeCirclesEnabled ? "rectangle.portrait.fill" : "circle.grid.3x3.fill", tint: .cyan)
             }
@@ -371,7 +378,9 @@ extension PasscodeView {
             if calibration.makeCirclesEnabled && isImportedPassthmMode {
                 Toggle("Формат small", isOn: $isSmallFormat).font(.subheadline).tintCompat(theme.accent).padding(.vertical, 2)
                     .compatibleOnChange(of: isSmallFormat) { _, newValue in
-                        saveUndoSnapshot(); hapticThrottler.impact(lightHaptic); let targetZoom: CGFloat = newValue ? 0.65 : 1.0
+                        saveUndoSnapshot(); hapticThrottler.impact(lightHaptic)
+                        let baseline = calibration.zoomDisplayBaseline > 0 ? calibration.zoomDisplayBaseline : 1.0
+                        let targetZoom: CGFloat = newValue ? baseline * 0.65 : baseline
                         withAnimation(PasscodeFluidSpring.smooth) {
                             calibration.zoomScale = targetZoom
                             if !calibration.isUnifiedCirclesMode { var updated = calibration.circleLayers; for k in updated.keys { updated[k]?.zoomScale = targetZoom }; calibration.circleLayers = updated }

@@ -1,15 +1,13 @@
 import SwiftUI
 
 struct AuthorBannerView: View {
-    private let channelURL = URL(string: "https://t.me/iosfreedom")!
-
     var body: some View {
-        Link(destination: channelURL) {
+        NavigationLink(destination: CreditsView()) {
             HStack(spacing: 8) {
-                Image(systemName: "paperplane.fill")
+                Image(systemName: "info.circle.fill")
                     .font(.system(size: 13, weight: .bold))
 
-                Text("by Werpon tg @iosfreedom")
+                Text("Credits")
                     .font(.system(size: 13, weight: .semibold, design: .rounded))
             }
             .foregroundColor(.white)

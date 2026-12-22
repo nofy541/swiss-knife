@@ -32,7 +32,11 @@ on:
 
 concurrency:
   group: beta-build
-  cancel-in-progress: true
+  # Manual/workflow_run builds cancel older beta runs, but the periodic
+  # schedule must only queue: otherwise it cancels an active beta run right
+  # after it publishes (GitHub marks it "Canceling since a higher priority
+  # waiting request for beta-build exists" even though every job succeeded).
+  cancel-in-progress: ${{ github.event_name != 'schedule' }}
 
 jobs:
   prepare:
@@ -83,6 +87,52 @@ jobs:
 
           repo = os.environ["GH_REPO"]
 
+          # Hammer Tools design/theme commits are skipped: new features from a
+          # contribution are welcome, but its visual redesign is not merged.
+          HAMMER_DESIGN_MARKERS = {
+              "HAMMER_DESIGN.md",
+              "Swiss Knife/Core/Design/HammerDesign.swift",
+              "Swiss Knife/Resources/Assets.xcassets/AppIcon.appiconset/hammer-icon.png",
+          }
+          HAMMER_DESIGN_FILES = HAMMER_DESIGN_MARKERS | {
+              "Swiss Knife.xcodeproj/project.pbxproj",
+              "Swiss Knife/App/About/AuthorBannerView.swift",
+              "Swiss Knife/App/Main/ContentView.swift",
+              "Swiss Knife/Core/Design/CatalogDesign.swift",
+              "Swiss Knife/Resources/Assets.xcassets/AppIcon.appiconset/Contents.json",
+          }
+
+          def is_design_commit(files):
+              files = [f for f in files if not f.startswith(".github/")]
+              if not files:
+                  return False
+              if not any(f in HAMMER_DESIGN_MARKERS for f in files):
+                  return False
+              return all(f in HAMMER_DESIGN_FILES for f in files)
+
+          def functional_changes(ref):
+              r = run(["git", "log", "--no-merges", "--pretty=format:@@%s", "--name-only",
+                       f"origin/main..{ref}"], check=False)
+              commits = []
+              cur = None
+              for line in r.stdout.splitlines():
+                  if line.startswith("@@"):
+                      cur = {"subject": line[2:], "files": []}
+                      commits.append(cur)
+                  elif line.strip() and cur is not None:
+                      cur["files"].append(line.strip())
+              out = []
+              for c in commits:
+                  files = c["files"]
+                  if not files:
+                      continue
+                  if all(f.startswith(".github/") for f in files):
+                      continue
+                  if is_design_commit(files):
+                      continue
+                  out.append(c["subject"])
+              return out
+
           def run(cmd, check=True):
               return subprocess.run(cmd, check=check, text=True, capture_output=True)
 
@@ -131,9 +181,15 @@ jobs:
               if run(["git", "merge-tree", "--write-tree", "origin/main", ref], check=False).returncode != 0:
                   conflicts.append({"label": label, "kind": "pr", "reason": "merge conflict with main"})
                   continue
+              changes = functional_changes(ref)
+              if not changes:
+                  conflicts.append({"label": label, "kind": "pr",
+                                    "reason": "only design/theme or workflow changes (not merged)"})
+                  continue
               candidates.append({
                   "key": f"pr-{num}", "kind": "pr", "number": str(num), "repo": "",
-                  "branch": headref, "label": label, "sha": sha, "commits": None,
+                  "owner": owner, "branch": headref, "label": label, "sha": sha, "commits": None,
+                  "changes": changes[:20], "changes_total": len(changes),
               })
 
           # ---- 2. Forks with new commits (no PR required) --------------------
@@ -160,9 +216,15 @@ jobs:
                   conflicts.append({"label": f"{label} ({branch}, {ahead} commit(s))", "kind": "fork",
                                     "reason": "merge conflict with main"})
                   continue
+              changes = functional_changes(ref)
+              if not changes:
+                  conflicts.append({"label": f"{label} ({branch}, {ahead} commit(s))", "kind": "fork",
+                                    "reason": "only design/theme or workflow changes (not merged)"})
+                  continue
               candidates.append({
                   "key": f"fork-{owner}", "kind": "fork", "number": "", "repo": full,
-                  "branch": branch, "label": label, "sha": sha, "commits": ahead,
+                  "owner": owner, "branch": branch, "label": label, "sha": sha, "commits": ahead,
+                  "changes": changes[:20], "changes_total": len(changes),
               })
 
           # Verify only contributions whose commit or base branch changed.
@@ -193,17 +255,13 @@ jobs:
           retention-days: 7
 
   verify:
-    name: Verify ${{ matrix.label }}
+    name: Verify contributions
     needs: prepare
     if: needs.prepare.result == 'success' && needs.prepare.outputs.skip != 'true' && needs.prepare.outputs.verify_count != '0'
-    runs-on: macos-latest
-    timeout-minutes: 45
+    runs-on: macos-26-intel
+    timeout-minutes: 120
     permissions:
       contents: read
-    strategy:
-      fail-fast: false
-      max-parallel: 4
-      matrix: ${{ fromJSON(needs.prepare.outputs.matrix) }}
     steps:
       - name: Checkout main
         uses: actions/checkout@v7
@@ -212,84 +270,103 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      - name: Fetch and merge candidate
-        id: candidate
-        continue-on-error: true
-        env:
-          KIND: ${{ matrix.kind }}
-          NUMBER: ${{ matrix.number }}
-          REPO_FULL: ${{ matrix.repo }}
-          BRANCH: ${{ matrix.branch }}
-        run: |
-          set -euo pipefail
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          if [ "$KIND" = "pr" ]; then
-            git fetch origin "pull/${NUMBER}/head:verify-head"
-          else
-            git fetch --no-tags "https://github.com/${REPO_FULL}.git" "${BRANCH}:verify-head"
-          fi
-          git merge --no-edit verify-head
+      - name: Download beta plan
+        uses: actions/download-artifact@v8
+        with:
+          name: beta-plan
 
-      - name: Build candidate
-        id: build
-        if: steps.candidate.outcome == 'success'
-        continue-on-error: true
-        run: |
-          chmod +x build_swissknife_ipa.sh
-          ./build_swissknife_ipa.sh > /tmp/verify_build.log 2>&1
-
-      - name: Write verification result
-        if: always()
+      - name: Build each contribution
         env:
-          KEY: ${{ matrix.key }}
-          SHA: ${{ matrix.sha }}
-          BASE: ${{ needs.prepare.outputs.base }}
-          CANDIDATE_OUTCOME: ${{ steps.candidate.outcome }}
-          BUILD_OUTCOME: ${{ steps.build.outcome }}
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         run: |
           python3 - <<'PY'
-          import json, os
+          import json, os, shutil, subprocess
 
-          status = "pass" if (
-              os.environ.get("CANDIDATE_OUTCOME") == "success"
-              and os.environ.get("BUILD_OUTCOME") == "success"
-          ) else "fail"
+          plan = json.load(open("plan.json", encoding="utf-8"))
+          base = plan.get("base", "")
+          candidates = plan.get("candidates", [])
+          outdir = "/tmp/verify-results"
+          shutil.rmtree(outdir, ignore_errors=True)
+          os.makedirs(outdir)
 
-          errors = []
-          try:
-              with open("/tmp/verify_build.log", encoding="utf-8", errors="replace") as f:
-                  for line in f:
-                      if "error:" in line or "ARCHIVE FAILED" in line or "BUILD FAILED" in line:
-                          s = line.strip()
-                          if len(s) > 260:
-                              s = s[:257] + "..."
-                          errors.append(s)
-                      if len(errors) >= 3:
-                          break
-          except FileNotFoundError:
-              pass
-          if status == "fail" and not errors:
-              errors = ["merge or build failed (see Actions log)"]
+          subprocess.run(["git", "config", "user.name", "github-actions[bot]"], check=True)
+          subprocess.run(["git", "config", "user.email", "41898282+github-actions[bot]@users.noreply.github.com"], check=True)
 
-          with open("result.json", "w", encoding="utf-8") as f:
-              json.dump({
-                  "key": os.environ["KEY"],
-                  "sha": os.environ["SHA"],
-                  "base": os.environ["BASE"],
-                  "status": status,
-                  "errors": errors,
-              }, f, ensure_ascii=False)
-          print(status, errors)
+          for c in candidates:
+              key = c["key"]
+              print(f"=== Verifying {c['label']} ({key}) ===", flush=True)
+              status = "fail"
+              errors = []
+
+              subprocess.run(["git", "checkout", "-f", "-B", "verify-work", "origin/main"],
+                             capture_output=True, text=True)
+              subprocess.run(["git", "branch", "-D", "verify-head"], capture_output=True, text=True)
+              subprocess.run(["git", "clean", "-fdx"], capture_output=True, text=True)
+
+              try:
+                  if c["kind"] == "pr":
+                      r = subprocess.run(["git", "fetch", "origin", f"+pull/{c['number']}/head:verify-head"],
+                                         capture_output=True, text=True)
+                  else:
+                      r = subprocess.run(["git", "fetch", "--no-tags", f"https://github.com/{c['repo']}.git",
+                                          f"+{c['branch']}:verify-head"], capture_output=True, text=True)
+                  if r.returncode != 0:
+                      errors = ["could not fetch candidate"]
+                  else:
+                      m = subprocess.run(["git", "merge", "--no-edit", "verify-head"],
+                                         capture_output=True, text=True)
+                      if m.returncode != 0:
+                          subprocess.run(["git", "merge", "--abort"], capture_output=True, text=True)
+                          errors = ["merge conflict with main"]
+                      else:
+                          log_path = f"/tmp/verify_build_{key}.log"
+                          with open(log_path, "w", encoding="utf-8", errors="replace") as lf:
+                              b = subprocess.run(["bash", "./build_swissknife_ipa.sh"], stdout=lf,
+                                                 stderr=subprocess.STDOUT, text=True)
+                          if b.returncode == 0:
+                              status = "pass"
+                          else:
+                              with open(log_path, encoding="utf-8", errors="replace") as lf:
+                                  for line in lf:
+                                      if "error:" in line or "ARCHIVE FAILED" in line or "BUILD FAILED" in line:
+                                          s = line.strip()
+                                          if len(s) > 260:
+                                              s = s[:257] + "..."
+                                          errors.append(s)
+                                      if len(errors) >= 3:
+                                          break
+                              if not errors:
+                                  errors = [f"build failed with exit code {b.returncode} (see Actions log)"]
+              except Exception as e:
+                  errors = [f"verification error: {e}"]
+
+              if status == "fail" and not errors:
+                  errors = ["merge or build failed (see Actions log)"]
+
+              with open(f"{outdir}/{key}.json", "w", encoding="utf-8") as f:
+                  json.dump({
+                      "key": key,
+                      "sha": c["sha"],
+                      "base": base,
+                      "status": status,
+                      "errors": errors,
+                  }, f, ensure_ascii=False)
+              print(f"{status} {key} {errors}", flush=True)
+
+          os.makedirs("verify-results", exist_ok=True)
+          for fn in os.listdir(outdir):
+              shutil.copy(os.path.join(outdir, fn), os.path.join("verify-results", fn))
+          print(f"Verified {len(candidates)} contribution(s)", flush=True)
           PY
 
-      - name: Upload verification result
+      - name: Upload verification results
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: verify-result-${{ matrix.key }}
-          path: result.json
-          if-no-files-found: error
+          name: verify-results
+          path: verify-results
+          if-no-files-found: warn
           retention-days: 7
 
   combine:
@@ -320,9 +397,8 @@ jobs:
         continue-on-error: true
         uses: actions/download-artifact@v8
         with:
-          pattern: verify-result-*
+          name: verify-results
           path: verify-results
-          merge-multiple: true
 
       - name: Combine and prepare notes
         id: combine
@@ -332,9 +408,15 @@ jobs:
           GITHUB_RUN_NUMBER: ${{ github.run_number }}
         run: |
           python3 - <<'PY'
-          import glob, json, os, subprocess
+          import glob, json, os, re, shutil, subprocess
 
           repo = os.environ["GH_REPO"]
+
+          # Files we keep from main/beta when a contribution conflicts on them.
+          PROTECTED_FILES = {
+              "Swiss Knife/App/About/CreditsView.swift",
+              "Swiss Knife/App/About/AuthorBannerView.swift",
+          }
 
           def run(cmd, check=True):
               return subprocess.run(cmd, check=check, text=True, capture_output=True)
@@ -375,15 +457,15 @@ jobs:
                                   check=True, text=True, capture_output=True).stdout.strip()
           run(["git", "push", "--force", "origin", f"{commit}:refs/heads/beta-state"], check=False)
 
-          passing, failed = [], []
+          passing, failed, inconclusive = [], [], []
           for c in candidates:
               k = known.get(c["key"])
               if k and k.get("sha") == c["sha"] and k.get("base") == base and k.get("status") == "pass":
                   passing.append(c)
-              elif k and k.get("sha") == c["sha"] and k.get("base") == base:
+              elif k and k.get("sha") == c["sha"] and k.get("base") == base and k.get("status") == "fail":
                   failed.append({**c, "errors": k.get("errors", [])})
               else:
-                  failed.append({**c, "errors": ["verification result missing"]})
+                  inconclusive.append(c)
 
           run(["git", "checkout", "-B", "beta", "origin/main"])
 
@@ -407,18 +489,63 @@ jobs:
                      else f"Merge fork {c['repo']} ({c['branch']})")
               m = run(["git", "merge", "--no-edit", "-m", msg, ref], check=False)
               if m.returncode != 0:
-                  run(["git", "merge", "--abort"], check=False)
-                  conflicts.append({"label": c["label"], "kind": c["kind"],
-                                    "reason": "merge conflict with other contributions"})
-                  continue
+                  conflicted = [x.strip() for x in run(
+                      ["git", "diff", "--name-only", "--diff-filter=U"], check=False).stdout.splitlines() if x.strip()]
+                  if conflicted and all(f in PROTECTED_FILES for f in conflicted):
+                      for f in conflicted:
+                          run(["git", "checkout", "--ours", "--", f], check=False)
+                      run(["git", "add", "--"] + conflicted, check=False)
+                      m = run(["git", "commit", "--no-edit"], check=False)
+                  if m.returncode != 0:
+                      run(["git", "merge", "--abort"], check=False)
+                      conflicts.append({"label": c["label"], "kind": c["kind"],
+                                        "reason": "merge conflict with other contributions"})
+                      continue
               if run(["git", "rev-parse", "HEAD"]).stdout.strip() != before:
                   included.append(c)
 
+          # Generate in-app Credits data from the included contributions.
+          if included:
+              generated = []
+              for c in included:
+                  owner = c.get("owner") or ""
+                  if not owner:
+                      m = re.search(r"@([A-Za-z0-9-]+)", c.get("label", ""))
+                      owner = m.group(1) if m else ""
+                  changes = (c.get("changes") or [])[:10]
+                  generated.append({
+                      "name": f"@{owner}" if owner else c.get("label", ""),
+                      "url": f"https://github.com/{owner}" if owner else "",
+                      "changes": changes,
+                  })
+              credits_path = "Swiss Knife/Resources/BetaContributors.json"
+              os.makedirs(os.path.dirname(credits_path), exist_ok=True)
+              with open(credits_path, "w", encoding="utf-8") as f:
+                  json.dump(generated, f, ensure_ascii=False, indent=2)
+                  f.write("\n")
+              run(["git", "add", credits_path], check=False)
+              if run(["git", "diff", "--cached", "--quiet"], check=False).returncode != 0:
+                  run(["git", "commit", "-m", "Update beta contributors credits"], check=False)
+
+          # Never let community contributions change repository automation
+          # (and GITHUB_TOKEN is not allowed to push workflow file changes).
+          shutil.rmtree(".github", ignore_errors=True)
+          run(["git", "rm", "-r", "--cached", "--ignore-unmatch", ".github"], check=False)
+          run(["git", "checkout", "origin/main", "--", ".github"], check=False)
+          if run(["git", "diff", "--cached", "--quiet"], check=False).returncode != 0:
+              run(["git", "commit", "-m", "Keep repository automation from main"], check=False)
+
           has_changes = False
           cleanup = False
-          if not included:
-              cleanup = True
+          if candidates and not included:
+              # Contributions exist, but none could be verified/merged right now.
+              # Keep the previous beta release instead of rewriting it from main.
+              pass
           else:
+              # `beta` mirrors origin/main plus the verified contributions. When
+              # there are no mergeable forks left, main changes must still reach
+              # the pre-release: otherwise fixes merged into main never appear
+              # in the beta IPA.
               run(["git", "fetch", "origin", "+beta:refs/remotes/origin/beta"], check=False)
               new_tree = run(["git", "rev-parse", "HEAD^{tree}"]).stdout.strip()
               old = run(["git", "rev-parse", "refs/remotes/origin/beta^{tree}"], check=False)
@@ -442,77 +569,173 @@ jobs:
           if r.returncode == 0:
               latest = r.stdout.strip()
 
-          def label_with_meta(c):
-              if c["kind"] == "fork" and c.get("commits"):
-                  return f"{c['label']} ({c['branch']}, {c['commits']} new commit(s))"
-              return c["label"]
+          def contributor_name(c):
+              owner = c.get("owner") or ""
+              if not owner:
+                  m = re.search(r"@([A-Za-z0-9-]+)", c.get("label", ""))
+                  owner = m.group(1) if m else ""
+              return f"@{owner}" if owner else c.get("label", "")
+
+          def display_label(c):
+              owner = contributor_name(c)
+              if c.get("kind") == "fork":
+                  meta = f"`{c.get('repo', '')}`"
+                  if c.get("commits"):
+                      meta += f" ({c.get('branch', 'main')}, {c.get('commits')} new commit(s))"
+                  return f"**{owner}** — {meta}"
+              return f"**{owner}** — {c.get('label', '')}"
+
+          def add_changes(c, limit=15):
+              changes = c.get("changes") or []
+              for ch in changes[:limit]:
+                  notes.append(f"  - {ch}")
+              total = c.get("changes_total") or len(changes)
+              if total > limit:
+                  notes.append(f"  - …and {total - limit} more change(s)")
 
           notes = []
           notes.append("## 🧪 Community Beta Build")
           notes.append("")
-          notes.append("This **pre-release** was built automatically from `main` plus verified community contributions. It is **not** the latest stable release.")
+          notes.append("> Автоматическая **pre-release** сборка: `main` + проверенные вклады сообщества.")
+          notes.append("> Это **не** стабильный релиз — стабильная версия сохраняет бейдж **Latest**.")
           notes.append("")
+          notes.append("### 📊 Сводка")
+          notes.append("")
+          notes.append("| 🆕 Новых вкладов | ❌ Не собралось | ⚠️ Пропущено | ⏳ Прервано |")
+          notes.append("|:---:|:---:|:---:|:---:|")
+          notes.append(f"| {len(included)} | {len(failed)} | {len(conflicts)} | {len(inconclusive)} |")
+          notes.append("")
+          if not included:
+              notes.append("> Новых вкладов в этом запуске нет — в бету вошли изменения из `main`.")
+              notes.append("")
+
+          def contributor_label(author):
+              low = (author or "").strip().lower()
+              if low in ("werpon", "werpon2k16") or "werpon2k16" in low or low.startswith("github-actions"):
+                  return "@werpon2k16 / Swiss Knife"
+              if low == "ghstlilyy":
+                  return "@ghstlilyy"
+              if low.startswith("wbvj97phmj"):
+                  return "@wbvj97phmj-ops"
+              if low.startswith("d64255758"):
+                  return "@d64255758-ux"
+              if "opa334" in low or "fröder" in low:
+                  return "Dopamine / @opa334"
+              return (author or "unknown").strip()
+
+          NOISE_PREFIXES = (
+              "beta workflow", "beta notes", "beta:", "readme", "chore: update star history",
+              "update beta contributors credits", "use workflow_run", "test pull_request_target",
+              "add automatic combined beta", "update github actions", "work around xcode",
+              "open project for community", "keep repository automation", "merge fork ",
+              "update readme", "add credits screen", "credits:",
+          )
+          SUBJECT_REWRITES = {
+              "Create GestaltEditor.swift": "Gestalt Editor: редактор MobileGestalt",
+              "Create GestaltEditorView.swift": "Gestalt Editor: экран редактора",
+              "ContentView.swift": "Gestalt Editor: подключён в главное меню",
+              "Update ContentView.swift": "Gestalt Editor: правки главного экрана",
+              "Merge fork d64255758-ux/swiss-knife: MobileGestalt editor": "Gestalt Editor: интеграция форка d64255758-ux",
+              "Fix MobileGestalt editor and hotd0g cache access": "Gestalt Editor: фикс Combine, путей и доступа hotd0g",
+              "Integrate community contributions: wallet cards, passcode chroma key, Custom Display safety and exploit logs": "Интеграция вкладов: Wallet Card, chroma key picker, Custom Display, логи",
+              "Fix wide-zero detection when loading current TelephonyUI passcode": "Код-пароль: исправлен узкий ноль при загрузке TelephonyUI",
+              "Add Dopamine kernel exploit runtime, root escalation, TelephonyUI zoom fix and button design reference": "Dopamine Root, масштаб TelephonyUI (+25%) и раздел «Пример кнопок»",
+              "Font patch: hotd0g system font + full name rebuild": "Font patch: пересборка таблицы имён шрифта",
+          }
 
           if has_changes:
               run(["git", "fetch", "origin", "--tags"], check=False)
-              if latest:
-                  notes.append(f"## What changed since {latest}")
-                  notes.append("")
-                  stat = run(["git", "diff", "--shortstat", f"{latest}..beta"], check=False).stdout.strip()
-                  log = run(["git", "log", "--no-merges", "--pretty=format:- %s (`%h`)",
-                             f"{latest}..beta"], check=False).stdout.strip().splitlines()
-                  if stat:
-                      notes.append(f"**{stat}**")
-                      notes.append("")
-                  if log:
-                      notes.extend(log[:60])
-                      if len(log) > 60:
-                          notes.append(f"- …and {len(log) - 60} more commit(s)")
-                      notes.append("")
-                  notes.append(f"[Compare {latest}...beta](https://github.com/{repo}/compare/{latest}...beta)")
-              else:
-                  notes.append("## What changed")
-                  notes.append("")
-                  notes.extend(run(["git", "log", "--no-merges", "--pretty=format:- %s (`%h`)",
-                                    "-n", "30", "beta"], check=False).stdout.strip().splitlines())
+              range_arg = f"{latest}..beta" if latest else "beta"
+              title = f"## ✨ Что вошло относительно {latest}" if latest else "## ✨ Что вошло в бету"
+              notes.append(title)
               notes.append("")
+              stat = run(["git", "diff", "--shortstat", f"{latest}..beta"], check=False).stdout.strip() if latest else ""
+              if stat:
+                  notes.append(f"**{stat}**")
+                  notes.append("")
+              raw_log = run(["git", "log", "-n", "120", "--no-merges", "--pretty=format:%an%x09%s", range_arg],
+                            check=False).stdout.splitlines()
+              grouped = {}
+              for line in raw_log:
+                  if "\t" not in line:
+                      continue
+                  author, subject = line.split("\t", 1)
+                  subject = subject.strip()
+                  low = subject.lower()
+                  if not subject or any(low.startswith(p) for p in NOISE_PREFIXES):
+                      continue
+                  subject = SUBJECT_REWRITES.get(subject, subject)
+                  label = contributor_label(author)
+                  bucket = grouped.setdefault(label, {})
+                  bucket[subject] = bucket.get(subject, 0) + 1
+              if grouped:
+                  ordered_groups = sorted(grouped.items(), key=lambda kv: kv[0].startswith("@werpon2k16"))
+                  for label, subjects in ordered_groups:
+                      notes.append(f"### {label}")
+                      for subject, count in subjects.items():
+                          suffix = f" (×{count})" if count > 1 else ""
+                          notes.append(f"- {subject}{suffix}")
+                      notes.append("")
+              else:
+                  notes.append("_Список изменений недоступен._")
+                  notes.append("")
+              if latest:
+                  notes.append(f"**[Сравнить {latest}...beta](https://github.com/{repo}/compare/{latest}...beta)**")
+                  notes.append("")
 
-          notes.append("## ✅ Included in this beta")
+          notes.append("## 👥 Вклады в этом запуске")
+          notes.append("")
+          notes.append("### ✅ Вошло в бету")
           notes.append("")
           if included:
               for c in included:
-                  notes.append(f"- {label_with_meta(c)}")
+                  notes.append(f"- {display_label(c)}")
+                  add_changes(c, 15)
           else:
-              notes.append("_No mergeable contributions._")
+              notes.append("_Новых смерженных вкладов в этом запуске нет — все изменения из `main` уже вошли в бету._")
           notes.append("")
 
-          notes.append("## ❌ Did not compile (excluded)")
+          notes.append("### ❌ Не скомпилировалось (исключено)")
           notes.append("")
           if failed:
               for c in failed:
-                  notes.append(f"- {label_with_meta(c)}")
+                  notes.append(f"- {display_label(c)}")
+                  add_changes(c, 5)
                   for e in c.get("errors", [])[:2]:
                       notes.append(f"  - `{e}`")
           else:
-              notes.append("_None — every contribution compiled successfully._")
+              notes.append("_Нет — все вклады скомпилировались._")
           notes.append("")
 
-          notes.append("## ⚠️ Skipped (merge conflicts / fetch errors)")
+          notes.append("### ⚠️ Пропущено (конфликты / ошибки получения / дизайн)")
           notes.append("")
           if conflicts:
               for c in conflicts:
                   notes.append(f"- {c['label']} — {c['reason']}")
           else:
-              notes.append("_None._")
+              notes.append("_Нет._")
+          notes.append("")
+
+          notes.append("### ⏳ Проверка прервана (повторится автоматически)")
+          notes.append("")
+          if inconclusive:
+              for c in inconclusive:
+                  notes.append(f"- {display_label(c)}")
+          else:
+              notes.append("_Нет._")
           notes.append("")
 
           if has_changes:
-              notes.append("> ⚠️ Beta builds contain untrusted, automatically combined community changes. Test on a spare device and report issues.")
-              notes.append(f"> The stable release keeps the **Latest** badge on the [Releases page](https://github.com/{repo}/releases).")
+              notes.append("---")
+              notes.append("")
+              notes.append("> ⚠️ Бета содержит автоматически объединённые изменения сообщества. Проверяйте на запасном устройстве и сообщайте о проблемах.")
+              notes.append(f"> Стабильный релиз остаётся с бейджем **Latest** на [странице релизов](https://github.com/{repo}/releases).")
           elif cleanup:
-              notes.append("No mergeable open PRs or forks; the old beta release was removed.")
+              notes.append("_Нет доступных PR или форков — старый бета-релиз удалён._")
+          elif not included:
+              notes.append("_Сейчас не удалось проверить и смержить вклады — предыдущая бета сохранена._")
           else:
-              notes.append("_Content is unchanged since the previous beta build; the existing beta release was kept._")
+              notes.append("_Содержимое не изменилось с прошлой сборки — существующая бета сохранена._")
 
           with open("beta-notes.md", "w", encoding="utf-8") as f:
               f.write("\n".join(notes) + "\n")
@@ -535,8 +758,13 @@ jobs:
   build:
     name: Build combined beta IPA
     needs: combine
-    if: needs.combine.result == 'success' && needs.combine.outputs.has_changes == 'true'
-    runs-on: macos-latest
+    # `verify` is skipped when there is nothing new to verify, so use always()
+    # here; otherwise GitHub's implicit success() check skips this job even
+    # though combine succeeded and pushed the beta branch.
+    # Skip the expensive IPA build when `beta` did not change (e.g. periodic
+    # schedule with no new commits/contributions).
+    if: always() && needs.combine.result == 'success' && needs.combine.outputs.has_changes == 'true'
+    runs-on: macos-26-intel
     timeout-minutes: 45
     permissions:
       contents: read
@@ -615,12 +843,12 @@ jobs:
             exit 0
           fi
 
-          delete_old_betas
-
           if [ "$BUILD_RESULT" != "success" ]; then
-            echo "Beta build failed; no new beta release was published."
+            echo "Beta build failed; keeping the previous beta release."
             exit 0
           fi
+
+          delete_old_betas
 
           TAG="beta-${GITHUB_RUN_NUMBER}"
           cp SwissKnife.ipa SwissKnife-beta.ipa

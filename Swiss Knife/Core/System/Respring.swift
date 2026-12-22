@@ -115,6 +115,14 @@ final class RespringService {
 
 
 struct RespringView: UIViewRepresentable {
+    final class Coordinator {
+        var didLoad = false
+    }
+
+    func makeCoordinator() -> Coordinator {
+        Coordinator()
+    }
+
     func makeUIView(context: Context) -> WKWebView {
         let configuration = WKWebViewConfiguration()
         let preferences = WKWebpagePreferences()
@@ -130,6 +138,8 @@ struct RespringView: UIViewRepresentable {
     }
 
     func updateUIView(_ webView: WKWebView, context: Context) {
+        guard !context.coordinator.didLoad else { return }
+        context.coordinator.didLoad = true
         webView.loadHTMLString(RespringConstants.payloadHTML, baseURL: nil)
     }
 }

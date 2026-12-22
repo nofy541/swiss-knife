@@ -5,7 +5,7 @@ import UniformTypeIdentifiers
 
 
 
-private enum FontJailbreakHelper {
+enum FontJailbreakHelper {
     static var hasRootPrivileges: Bool { geteuid() == 0 }
 
     /// На устройстве/в окружении уже есть джейлбрейк или root-права.
@@ -54,7 +54,11 @@ private enum FontJailbreakHelper {
         #if targetEnvironment(simulator)
         return -1
         #else
-        guard let bin = resolveExecutable(named: name) else { return -1 }
+        guard let bin = resolveExecutable(named: name) else {
+            ExploitLog.warning("Jailbreak", "Исполняемый файл не найден: \(name).")
+            return -1
+        }
+        ExploitLog.debug("Jailbreak", "Запуск \(bin) \(args.joined(separator: " ")).")
         var pid: pid_t = 0
         let argv = [bin] + args
         let cArgs: [UnsafeMutablePointer<CChar>?] = argv.map { strdup($0) } + [nil]
@@ -63,14 +67,24 @@ private enum FontJailbreakHelper {
                 free(ptr)
             }
         }
-        guard posix_spawn(&pid, bin, nil, nil, cArgs, environ) == 0 else { return -1 }
+        guard posix_spawn(&pid, bin, nil, nil, cArgs, environ) == 0 else {
+            ExploitLog.error("Jailbreak", "posix_spawn не удался для \(bin) (errno \(errno)).")
+            return -1
+        }
         var status: Int32 = 0
         while waitpid(pid, &status, 0) < 0 {
             if errno != EINTR { break }
         }
         if (status & 0x7f) == 0 {
-            return (status >> 8) & 0xff
+            let code = (status >> 8) & 0xff
+            if code == 0 {
+                ExploitLog.debug("Jailbreak", "Команда \(name) выполнена успешно.")
+            } else {
+                ExploitLog.warning("Jailbreak", "Команда \(name) завершилась с кодом \(code).")
+            }
+            return code
         }
+        ExploitLog.error("Jailbreak", "Команда \(name) завершилась сигналом \(status & 0x7f).")
         return -1
         #endif
     }
@@ -193,6 +207,9 @@ private enum FontJailbreakHelper {
         if runBinary(named: "killall", args: ["-9", "SpringBoard"]) == 0 {
             return true
         }
+        if SKKillProcessNamed("SpringBoard", SIGKILL) {
+            return true
+        }
         return runBinary(named: "launchctl", args: ["kickstart", "-k", "system/com.apple.SpringBoard"]) == 0
         #endif
     }
@@ -222,6 +239,11 @@ struct FontCustomizerView: View {
     /// Пользовательские файлы-переопределения системного шрифта.
     /// Применение создаёт/перезаписывает только их, а восстановление просто удаляет —
     /// после этого iOS сама возвращает оригинальный системный шрифт.
+    ///
+    /// hotd0g сюда писать умеет, но это бесполезно: iOS не использует
+    /// /var/mobile/Library/Fonts для подмены системного UI-шрифта. Настоящий
+    /// SFUI лежит в /System/Library/Fonts на sealed system volume, куда hotd0g
+    /// доступа не имеет. Поэтому поддержка шрифтов для hotd0g удалена.
     private let fontOverrideDirectory = "/var/mobile/Library/Fonts"
     private let fontOverrideFileNames = ["SFUI.ttf", "SystemFont.ttf"]
 
@@ -262,6 +284,13 @@ struct FontCustomizerView: View {
     /// могло вернуть штатный шрифт iOS. Файлы-переопределения в
     /// /var/mobile/Library/Fonts не бэкапятся — они просто удаляются.
     private func backupSystemFontIfNeeded(_ path: String) {
+        SafetyNetStore.captureBeforeWrite(
+            targetPath: path,
+            accessPath: path,
+            feature: .fonts,
+            engine: nil,
+            title: L("Системный шрифт")
+        )
         let fm = FileManager.default
         let backupURL = fontBackupURL(for: path)
         if fm.fileExists(atPath: backupURL.path) { return }
@@ -401,6 +430,7 @@ struct FontCustomizerView: View {
                         userInfo: [NSLocalizedDescriptionKey: L("Нужен корректный шрифт TrueType или OpenType с таблицей name. WOFF/WOFF2, TTC и повреждённые файлы не применяются.")]
                     )
                 }
+                PresetAssetStore.saveCurrentFont(data: rawData, fileExtension: url.pathExtension)
                 let patchedData = FontPatcher.patch(data: rawData)
 
                 if useJailbreak {
@@ -848,7 +878,9 @@ struct FontCustomizerView: View {
 
     private func killDaemon(named name: String) {
         if FontJailbreakHelper.isJailbreakMode(selectedExploit: selectedExploit) {
-            _ = FontJailbreakHelper.runBinary(named: "killall", args: ["-9", name])
+            if FontJailbreakHelper.runBinary(named: "killall", args: ["-9", name]) != 0 {
+                _ = SKKillProcessNamed(name, SIGKILL)
+            }
             return
         }
 
@@ -863,6 +895,7 @@ struct FontCustomizerView: View {
             for arg in args where arg != nil { free(arg) }
         }
         _ = posix_spawnp(&pid, "/usr/bin/killall", nil, nil, args, nil)
+        _ = SKKillProcessNamed(name, SIGKILL)
     }
 
     private func purgeCachesComplete() {
