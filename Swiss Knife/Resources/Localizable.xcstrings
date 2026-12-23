@@ -605549,19 +605549,19 @@
         }
       }
     },
-    "Нестабильно": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Unstable"
+    "Нестабильно" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unstable"
           }
         },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Нестабильно"
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Нестабильно"
           }
         }
       }
@@ -607347,6 +607347,918 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Настройте свой сертификат, чтобы подписывать фотопропуск на iPhone. Экспорт ZIP и импорт готового .pkpass доступны для подписи на компьютере."
+          }
+        }
+      }
+    },
+    "Мастер сертификата на iPhone" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Мастер сертификата на iPhone"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iPhone Certificate Wizard"
+          }
+        }
+      }
+    },
+    "Шаг %d из 7" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Шаг %d из 7"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Step %d of 7"
+          }
+        }
+      }
+    },
+    "Phone-only Wallet" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Phone-only Wallet"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Phone-only Wallet"
+          }
+        }
+      }
+    },
+    "Позже" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Позже"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Later"
+          }
+        }
+      }
+    },
+    "Понадобится Apple Developer account с правом создать Pass Type ID и сертификат Pass Type ID." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Понадобится Apple Developer account с правом создать Pass Type ID и сертификат Pass Type ID."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You need an Apple Developer account with permission to create a Pass Type ID and a Pass Type ID certificate."
+          }
+        }
+      }
+    },
+    "Apple ID, пароль и cookies вводятся только в Safari на сайте Apple. Swiss Knife их не запрашивает и не хранит." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple ID, пароль и cookies вводятся только в Safari на сайте Apple. Swiss Knife их не запрашивает и не хранит."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter your Apple ID, password, and cookies only in Safari on Apple website. Swiss Knife does not request or store them."
+          }
+        }
+      }
+    },
+    "Пропуск должен иметь реальное назначение и фактические данные эмитента. Декоративная пустышка может быть отклонена Apple." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Пропуск должен иметь реальное назначение и фактические данные эмитента. Декоративная пустышка может быть отклонена Apple."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The pass must have a real purpose and the issuer real details. Apple may reject a decorative placeholder."
+          }
+        }
+      }
+    },
+    "Открыть инструкцию" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Открыть инструкцию"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open instructions"
+          }
+        }
+      }
+    },
+    "Начать подготовку ключа" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Начать подготовку ключа"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start key setup"
+          }
+        }
+      }
+    },
+    "Перед началом" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Перед началом"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Before you start"
+          }
+        }
+      }
+    },
+    "Этот экспериментальный мастер не выполняет вход в Apple Developer Portal автоматически." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Этот экспериментальный мастер не выполняет вход в Apple Developer Portal автоматически."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This experimental wizard does not sign in to Apple Developer Portal automatically."
+          }
+        }
+      }
+    },
+    "Имя запроса" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Имя запроса"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Request name"
+          }
+        }
+      }
+    },
+    "Swiss Knife создаст RSA-ключ на iPhone и оставит закрытый ключ только в Keychain. Извлечение и экспорт закрытого ключа не выполняются." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Swiss Knife создаст RSA-ключ на iPhone и оставит закрытый ключ только в Keychain. Извлечение и экспорт закрытого ключа не выполняются."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Swiss Knife creates an RSA key on iPhone and keeps the private key only in Keychain. The private key is not extracted or exported."
+          }
+        }
+      }
+    },
+    "Создать сертификат на этом iPhone" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Создать сертификат на этом iPhone"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Create certificate on this iPhone"
+          }
+        }
+      }
+    },
+    "Обновить CSR для этого ключа" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Обновить CSR для этого ключа"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Refresh CSR for this key"
+          }
+        }
+      }
+    },
+    "Fingerprint публичного ключа" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fingerprint публичного ключа"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Public key fingerprint"
+          }
+        }
+      }
+    },
+    "Поделиться CSR" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Поделиться CSR"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Share CSR"
+          }
+        }
+      }
+    },
+    "Открыть портал Apple" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Открыть портал Apple"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Apple portal"
+          }
+        }
+      }
+    },
+    "Создание ключа и CSR" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Создание ключа и CSR"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Create key and CSR"
+          }
+        }
+      }
+    },
+    "Открыть Apple Developer Portal в Safari" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Открыть Apple Developer Portal в Safari"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Apple Developer Portal in Safari"
+          }
+        }
+      }
+    },
+    "В Portal создайте Pass Type ID Certificate, загрузите этот CSR и скачайте выданный Apple файл .cer." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В Portal создайте Pass Type ID Certificate, загрузите этот CSR и скачайте выданный Apple файл .cer."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In the portal, create a Pass Type ID Certificate, upload this CSR, and download the Apple-issued .cer file."
+          }
+        }
+      }
+    },
+    "После скачивания вернитесь в Swiss Knife. Не вводите Apple ID или пароль внутри приложения." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "После скачивания вернитесь в Swiss Knife. Не вводите Apple ID или пароль внутри приложения."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "After downloading, return to Swiss Knife. Do not enter your Apple ID or password in the app."
+          }
+        }
+      }
+    },
+    "Импортировать выданный .cer" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Импортировать выданный .cer"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Import issued .cer"
+          }
+        }
+      }
+    },
+    "Единоразовый переход в Safari" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Единоразовый переход в Safari"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "One-time Safari step"
+          }
+        }
+      }
+    },
+    "Swiss Knife не нажимает кнопки портала и не видит cookies Safari." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Swiss Knife не нажимает кнопки портала и не видит cookies Safari."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Swiss Knife does not click portal controls or access Safari cookies."
+          }
+        }
+      }
+    },
+    "Выбрать сертификат .cer" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Выбрать сертификат .cer"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose .cer certificate"
+          }
+        }
+      }
+    },
+    "Проверка выполняется локально: DER, срок действия, Pass Type ID, Team ID, публичный ключ и доступная цепочка Apple." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Проверка выполняется локально: DER, срок действия, Pass Type ID, Team ID, публичный ключ и доступная цепочка Apple."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Validation is local and checks DER, validity, Pass Type ID, Team ID, public key, and the available Apple chain."
+          }
+        }
+      }
+    },
+    "Возврат и импорт сертификата" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Возврат и импорт сертификата"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Return and import certificate"
+          }
+        }
+      }
+    },
+    "Самоподписанные, просроченные и несовместимые сертификаты отклоняются." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Самоподписанные, просроченные и несовместимые сертификаты отклоняются."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Self-signed, expired, and incompatible certificates are rejected."
+          }
+        }
+      }
+    },
+    "Сертификат проверен и сохранён локально." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сертификат проверен и сохранён локально."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Certificate verified and stored locally."
+          }
+        }
+      }
+    },
+    "Закрытый ключ остаётся в Keychain этого iPhone. Его нельзя восстановить из приложения или экспортировать." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Закрытый ключ остаётся в Keychain этого iPhone. Его нельзя восстановить из приложения или экспортировать."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The private key stays in this iPhone Keychain. It cannot be recovered or exported from the app."
+          }
+        }
+      }
+    },
+    "Перейти к фото" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Перейти к фото"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Continue to photo"
+          }
+        }
+      }
+    },
+    "Проверка завершена" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Проверка завершена"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verification complete"
+          }
+        }
+      }
+    },
+    "Оформление уже сохранено. При необходимости измените фото и кадрирование в редакторе." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Оформление уже сохранено. При необходимости измените фото и кадрирование в редакторе."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Artwork is already saved. Change the photo and crop in the editor if needed."
+          }
+        }
+      }
+    },
+    "Закройте мастер, выберите фото и настройте кадрирование в разделе фотокарты." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Закройте мастер, выберите фото и настройте кадрирование в разделе фотокарты."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Close the wizard, choose a photo, and crop it in the photo pass editor."
+          }
+        }
+      }
+    },
+    "Вернуться к фотокарте" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вернуться к фотокарте"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Return to photo pass"
+          }
+        }
+      }
+    },
+    "Выбор и кадрирование фото" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Выбор и кадрирование фото"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose and crop photo"
+          }
+        }
+      }
+    },
+    "После сохранения оформления нажмите системную кнопку Add to Wallet." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "После сохранения оформления нажмите системную кнопку Add to Wallet."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "After saving the artwork, tap the system Add to Wallet button."
+          }
+        }
+      }
+    },
+    "Swiss Knife подпишет pass локально и покажет системное подтверждение. Отмена не добавляет пропуск." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Swiss Knife подпишет pass локально и покажет системное подтверждение. Отмена не добавляет пропуск."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Swiss Knife signs the pass locally and shows Apple confirmation. Cancelling does not add the pass."
+          }
+        }
+      }
+    },
+    "Подписание и добавление" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Подписание и добавление"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Signing and adding"
+          }
+        }
+      }
+    },
+    "Если сертификата нет, используйте прежний импорт .p12/.pfx или экспорт проекта для подписи на компьютере." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Если сертификата нет, используйте прежний импорт .p12/.pfx или экспорт проекта для подписи на компьютере."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "If you do not have a certificate, use the existing .p12/.pfx import or export the project for signing on a computer."
+          }
+        }
+      }
+    },
+    "Не удалось открыть выбранный сертификат." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не удалось открыть выбранный сертификат."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The selected certificate could not be opened."
+          }
+        }
+      }
+    },
+    "Инструкция phone-only фотокарты" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Инструкция phone-only фотокарты"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Phone-only photo pass instructions"
+          }
+        }
+      }
+    },
+    "1. Apple Developer account и Pass Type ID нужны заранее. Реальное назначение и данные эмитента обязательны." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1. Apple Developer account и Pass Type ID нужны заранее. Реальное назначение и данные эмитента обязательны."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1. An Apple Developer account and Pass Type ID are required first. The pass needs a real purpose and issuer details."
+          }
+        }
+      }
+    },
+    "2. В Swiss Knife создайте RSA-ключ и CSR. Apple ID и пароль вводятся только в Safari." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "2. В Swiss Knife создайте RSA-ключ и CSR. Apple ID и пароль вводятся только в Safari."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "2. Create the RSA key and CSR in Swiss Knife. Enter your Apple ID and password only in Safari."
+          }
+        }
+      }
+    },
+    "3. В Safari откройте Developer Portal, загрузите CSR и скачайте выданный Apple .cer." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "3. В Safari откройте Developer Portal, загрузите CSR и скачайте выданный Apple .cer."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "3. Open Developer Portal in Safari, upload the CSR, and download the Apple-issued .cer file."
+          }
+        }
+      }
+    },
+    "4. Вернитесь в Swiss Knife и импортируйте .cer. Приложение проверит DER, срок, Pass Type ID, Team ID и ключ." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "4. Вернитесь в Swiss Knife и импортируйте .cer. Приложение проверит DER, срок, Pass Type ID, Team ID и ключ."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "4. Return to Swiss Knife and import the .cer. The app checks DER, validity, Pass Type ID, Team ID, and the key."
+          }
+        }
+      }
+    },
+    "5. Выберите и кадрируйте фото, сохраните оформление и нажмите Add to Wallet." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "5. Выберите и кадрируйте фото, сохраните оформление и нажмите Add to Wallet."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "5. Choose and crop the photo, save the artwork, and tap Add to Wallet."
+          }
+        }
+      }
+    },
+    "Отмена системного окна не добавляет пропуск. Для нового кадрирования выберите исходное фото снова." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Отмена системного окна не добавляет пропуск. Для нового кадрирования выберите исходное фото снова."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cancelling the system dialog does not add the pass. Choose the original photo again for a new crop."
+          }
+        }
+      }
+    },
+    "Инструкция" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Инструкция"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Instructions"
+          }
+        }
+      }
+    },
+    "Мастер создаст ключ и CSR локально, затем откроет Safari для ручной выдачи Apple сертификата. Apple ID и пароль вводятся только на сайте Apple." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Мастер создаст ключ и CSR локально, затем откроет Safari для ручной выдачи Apple сертификата. Apple ID и пароль вводятся только на сайте Apple."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The wizard creates the key and CSR locally, then opens Safari for Apple's manual certificate issuance. Enter your Apple ID and password only on Apple's website."
+          }
+        }
+      }
+    },
+    "Выберите выданный Apple сертификат Pass Type ID в формате .cer или .der." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Выберите выданный Apple сертификат Pass Type ID в формате .cer или .der."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose an Apple-issued Pass Type ID certificate in .cer or .der format."
+          }
+        }
+      }
+    },
+    "Не удалось создать или подписать CSR на этом iPhone." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не удалось создать или подписать CSR на этом iPhone."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The CSR could not be created or signed on this iPhone."
+          }
+        }
+      }
+    },
+    "Nofy" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nofy"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nofy"
+          }
+        }
+      }
+    },
+    "Nofy — автор проекта Swiss Knife Fork." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nofy — автор проекта Swiss Knife Fork."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nofy - Swiss Knife Fork project author."
+          }
+        }
+      }
+    },
+    "Telegram · @nofytech" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Telegram · @nofytech"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Telegram · @nofytech"
+          }
+        }
+      }
+    },
+    "GitHub · nofy541" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHub · nofy541"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHub · nofy541"
           }
         }
       }

@@ -31,7 +31,7 @@ nonisolated struct WalletPhotoIssuerDetails: Codable, Sendable {
 }
 
 nonisolated enum WalletPhotoSigningError: Error {
-    case details, missing, certificate, password, identity, storage, artwork, package
+    case details, missing, certificate, password, identity, storage, artwork, package, certificateFile, csr
 }
 
 nonisolated enum WalletPhotoSignedPass {

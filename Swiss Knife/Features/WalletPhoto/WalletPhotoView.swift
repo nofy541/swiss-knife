@@ -107,6 +107,12 @@ struct WalletPhotoView: View {
                 Text(L("Добавление в Apple Wallet"))
             } footer: {
                 VStack(alignment: .leading, spacing: 6) {
+                    if supportsPoster && issuer == nil {
+                        Text(L("Сертификат Pass Type ID ещё не настроен. Нажмите «Настроить эмитента», чтобы импортировать свой .p12 локально."))
+                    }
+                    if !supportsPoster {
+                        Text(L("Добавление фотопропуска доступно на iOS 27 или новее."))
+                    }
                     Text(L("Настройте свой сертификат, чтобы подписывать фотопропуск на iPhone. Экспорт ZIP и импорт готового .pkpass доступны для подписи на компьютере."))
                     Text(L("Для подписи нужен сертификат Pass Type ID эмитента и реальное назначение пропуска. Полноформатное фото в Wallet доступно с iOS 27."))
                 }
@@ -152,7 +158,8 @@ struct WalletPhotoView: View {
             }
         }
         .sheet(isPresented: $showIssuer) {
-            WalletPhotoIssuerView(profile: issuer, expectedPassType: project?.issuerPassType) {
+            WalletPhotoIssuerView(profile: issuer, expectedPassType: project?.issuerPassType,
+                                  hasArtwork: project?.hasPosterArtwork == true) {
                 issuer = $0
                 issuerLoadError = nil
             }

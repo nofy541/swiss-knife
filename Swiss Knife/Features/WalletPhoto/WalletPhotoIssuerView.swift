@@ -4,12 +4,14 @@ import UniformTypeIdentifiers
 struct WalletPhotoIssuerView: View {
     let profile: WalletPhotoIdentity?
     let expectedPassType: String?
+    let hasArtwork: Bool
     let onSave: (WalletPhotoIdentity?) -> Void
     @Environment(\.dismiss) private var dismiss
     @State private var details = WalletPhotoIssuerDetails()
     @State private var password = ""
     @State private var identityURL: URL?
     @State private var selecting = false
+    @State private var showingPhoneOnboarding = false
     @State private var deleting = false
     @State private var busy = false
     @State private var error: String?
@@ -22,6 +24,12 @@ struct WalletPhotoIssuerView: View {
                         LabeledContentCompat(label: "Pass Type ID", value: profile.passType)
                         LabeledContentCompat(label: L("Действителен до"), value: profile.expiration.formatted(date: .abbreviated, time: .omitted))
                     } else {
+                        Button { showingPhoneOnboarding = true } label: {
+                            Label(L("Создать сертификат на этом iPhone"), systemImage: "iphone.and.arrow.forward")
+                        }
+                        Text(L("Мастер создаст ключ и CSR локально, затем откроет Safari для ручной выдачи Apple сертификата. Apple ID и пароль вводятся только на сайте Apple."))
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
                         Button { selecting = true } label: {
                             Label(identityURL?.lastPathComponent ?? L("Выбрать сертификат .p12"), systemImage: "doc.badge.plus")
                         }
@@ -77,6 +85,12 @@ struct WalletPhotoIssuerView: View {
                     identityURL = try result.get()
                     error = nil
                 } catch { self.error = L("Не удалось открыть выбранный файл сертификата.") }
+            }
+            .sheet(isPresented: $showingPhoneOnboarding) {
+                WalletPhotoPhoneOnboardingView(details: $details, expectedPassType: expectedPassType,
+                                               hasArtwork: hasArtwork) { identity in
+                    onSave(identity)
+                }
             }
             .alert(L("Удалить сертификат и ключ?"), isPresented: $deleting) {
                 Button(L("Удалить"), role: .destructive, action: remove)
@@ -161,6 +175,10 @@ func walletPhotoSigningMessage(_ error: Error) -> String {
         return L("Выберите защищённый файл .p12 с одной идентичностью эмитента.")
     case WalletPhotoSigningError.storage:
         return L("Не удалось использовать Keychain. Проверьте, что на устройстве установлен код-пароль.")
+    case WalletPhotoSigningError.certificateFile:
+        return L("Выберите выданный Apple сертификат Pass Type ID в формате .cer или .der.")
+    case WalletPhotoSigningError.csr:
+        return L("Не удалось создать или подписать CSR на этом iPhone.")
     case WalletPhotoSigningError.artwork:
         return L("Сохраните фото в формате фотокарты перед выпуском пропуска.")
     default:

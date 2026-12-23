@@ -189,6 +189,14 @@ struct CreditsView: View {
                 ("GitHub · neonmodder123", "https://github.com/neonmodder123"),
                 ("GitHub · leminlimez", "https://github.com/leminlimez")
             ]
+        ),
+        CreditsEntry(
+            L("Nofy"),
+            L("Nofy — автор проекта Swiss Knife Fork."),
+            links: [
+                (L("Telegram · @nofytech"), "https://t.me/nofytech"),
+                (L("GitHub · nofy541"), "https://github.com/nofy541")
+            ]
         )
     ]
 
