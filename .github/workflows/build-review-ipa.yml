@@ -37,7 +37,7 @@ jobs:
             -destination 'generic/platform=iOS' \
             -archivePath "$RUNNER_TEMP/SwissKnife.xcarchive" \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY= \
-            CODE_SIGN_ENTITLEMENTS=
+            SWIFT_GENERATE_LOCALIZATION_SYMBOLS=NO CODE_SIGN_ENTITLEMENTS=
 
       - name: Package and verify unsigned IPA
         run: |
