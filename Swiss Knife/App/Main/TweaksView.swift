@@ -54,6 +54,9 @@ struct TweaksView: View {
                     tweakRow(title: "Обои и постеры (PosterBoard)", subtitle: "Инструкция: установка пакетов и сброс экранов", iconName: "photo.stack.fill", color: .purple)
                 }
             }
+            NavigationLink(destination: WalletPhotoView()) {
+                tweakRow(title: "Фотокарта Wallet", subtitle: "Кадрирование, экспорт и добавление подписанного пропуска", iconName: "photo.on.rectangle", color: .indigo)
+            }
             NavigationLink(destination: WalletSkinsView()) {
                 tweakRow(title: "Wallet skins · Experimental", subtitle: "AirCard · только 27.0 / 27.0.1", iconName: "creditcard.fill", color: .orange)
             }

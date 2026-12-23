@@ -605565,6 +605565,1791 @@
           }
         }
       }
+    },
+    "Будет удалена только выбранная запись и её миниатюра из журнала. Файл и системная пара сохранятся." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The selected journal entry and its preview will be deleted. The file and the iOS wallpaper pair will stay."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Будет удалена только выбранная запись и её миниатюра из журнала. Файл и системная пара сохранятся."
+          }
+        }
+      }
+    },
+    "Будет удалён файл «%@». Журнал и системные обои сохранятся." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The file “%@” will be deleted. Your journal and iOS wallpapers will stay."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Будет удалён файл «%@». Журнал и системные обои сохранятся."
+          }
+        }
+      }
+    },
+    "В iOS 15 сменить текущие обои можно в Настройки → Обои." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On iOS 15, change your current wallpaper in Settings → Wallpaper."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В iOS 15 сменить текущие обои можно в Настройки → Обои."
+          }
+        }
+      }
+    },
+    "В историю" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Move to History"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В историю"
+          }
+        }
+      }
+    },
+    "Вы видели эту пару в галерее iOS?" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Did you see this pair in the iOS gallery?"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вы видели эту пару в галерее iOS?"
+          }
+        }
+      }
+    },
+    "Вы подтвердили установку %@." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You confirmed the installation on %@."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вы подтвердили установку %@."
+          }
+        }
+      }
+    },
+    "Выбрать файл для удаления" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose File to Delete"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Выбрать файл для удаления"
+          }
+        }
+      }
+    },
+    "Да, я проверил" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yes, I checked"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Да, я проверил"
+          }
+        }
+      }
+    },
+    "Как удалить пару в iOS" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "How to Delete a Pair in iOS"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Как удалить пару в iOS"
+          }
+        }
+      }
+    },
+    "Откройте экран блокировки и удерживайте его. При необходимости разблокируйте галерею. Смахните влево или вправо до нужной пары, смахните её вверх, нажмите корзину и подтвердите «Удалить эти обои»." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Touch and hold the Lock Screen. Authenticate if prompted. Swipe left or right to the wallpaper pair you want, swipe up on it, tap the trash icon, then tap Delete This Wallpaper."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Откройте экран блокировки и удерживайте его. При необходимости разблокируйте галерею. Смахните влево или вправо до нужной пары, смахните её вверх, нажмите корзину и подтвердите «Удалить эти обои»."
+          }
+        }
+      }
+    },
+    "Перенести запись в историю?" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Move this entry to history?"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Перенести запись в историю?"
+          }
+        }
+      }
+    },
+    "Подтвердите, только если вы нашли эту пару по изображению в галерее экрана блокировки. Swiss Knife запишет дату вашей проверки." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Confirm after you match this image to the pair in the Lock Screen gallery. Swiss Knife will record the date you checked."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Подтвердите, только если вы нашли эту пару по изображению в галерее экрана блокировки. Swiss Knife запишет дату вашей проверки."
+          }
+        }
+      }
+    },
+    "Подтвердить по галерее iOS" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Confirm from iOS Gallery"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Подтвердить по галерее iOS"
+          }
+        }
+      }
+    },
+    "Подтверждение останется в истории. Эта операция меняет только журнал Swiss Knife." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your confirmation will move to the history in Swiss Knife."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Подтверждение останется в истории. Эта операция меняет только журнал Swiss Knife."
+          }
+        }
+      }
+    },
+    "Удалить запись из журнала" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete Journal Entry"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Удалить запись из журнала"
+          }
+        }
+      }
+    },
+    "Удалить запись из журнала?" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete this journal entry?"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Удалить запись из журнала?"
+          }
+        }
+      }
+    },
+    "Удалить скачанный файл" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete Downloaded File"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Удалить скачанный файл"
+          }
+        }
+      }
+    },
+    "Удалить скачанный файл?" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete this downloaded file?"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Удалить скачанный файл?"
+          }
+        }
+      }
+    },
+    "Журнал хранит ваши подтверждения. Текущий список пар доступен в галерее iOS." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The journal keeps your confirmations. See the iOS gallery for the current wallpaper pairs."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Журнал хранит ваши подтверждения. Текущий список пар доступен в галерее iOS."
+          }
+        }
+      }
+    },
+    "Здесь будут скачанные обои и ваши подтверждения установки." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Downloaded wallpapers and your installation confirmations appear here."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Здесь будут скачанные обои и ваши подтверждения установки."
+          }
+        }
+      }
+    },
+    "История установки" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Installation History"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "История установки"
+          }
+        }
+      }
+    },
+    "Не удалось прочитать журнал: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unable to read the journal: %@"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не удалось прочитать журнал: %@"
+          }
+        }
+      }
+    },
+    "Не удалось прочитать загрузки: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unable to read downloads: %@"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не удалось прочитать загрузки: %@"
+          }
+        }
+      }
+    },
+    "Не удалось прочитать некоторые записи журнала. Их файлы сохранены." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Some journal entries could not be read. Their files were kept."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не удалось прочитать некоторые записи журнала. Их файлы сохранены."
+          }
+        }
+      }
+    },
+    "Системные обои iOS" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iOS Wallpapers"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Системные обои iOS"
+          }
+        }
+      }
+    },
+    "Скачанный файл" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Downloaded File"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Скачанный файл"
+          }
+        }
+      }
+    },
+    "Установка подтверждена вами" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You Confirmed Installation"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Установка подтверждена вами"
+          }
+        }
+      }
+    },
+    "Вертикальное положение" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vertical Position"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вертикальное положение"
+          }
+        }
+      }
+    },
+    "Горизонтальное положение" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Horizontal Position"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Горизонтальное положение"
+          }
+        }
+      }
+    },
+    "Кадрирование и предпросмотр" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crop and Preview"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Кадрирование и предпросмотр"
+          }
+        }
+      }
+    },
+    "Не удалось сохранить оформление. Попробуйте ещё раз." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn’t save the artwork. Try again."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не удалось сохранить оформление. Попробуйте ещё раз."
+          }
+        }
+      }
+    },
+    "Предпросмотр фотокарты" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Photo Card Preview"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Предпросмотр фотокарты"
+          }
+        }
+      }
+    },
+    "Wallet отклонил пакет. Проверьте подпись и сертификат эмитента." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wallet rejected the package. Check the signature and the issuer certificate."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wallet отклонил пакет. Проверьте подпись и сертификат эмитента."
+          }
+        }
+      }
+    },
+    "Выберите действительный подписанный файл .pkpass." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose a valid signed .pkpass file."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Выберите действительный подписанный файл .pkpass."
+          }
+        }
+      }
+    },
+    "Выберите фото для собственного оформления." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose a photo for your card artwork."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Выберите фото для собственного оформления."
+          }
+        }
+      }
+    },
+    "Выбрать фото" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose Photo"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Выбрать фото"
+          }
+        }
+      }
+    },
+    "Для перевыпуска используйте прежний Pass Type ID." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Use the original Pass Type ID to reissue the pass."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Для перевыпуска используйте прежний Pass Type ID."
+          }
+        }
+      }
+    },
+    "Для подписи нужен сертификат Pass Type ID эмитента и реальное назначение пропуска. Полноформатное фото в Wallet доступно с iOS 27." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Signing requires the issuer’s Pass Type ID certificate and a legitimate purpose for the pass. Full-face artwork in Wallet requires iOS 27."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Для подписи нужен сертификат Pass Type ID эмитента и реальное назначение пропуска. Полноформатное фото в Wallet доступно с iOS 27."
+          }
+        }
+      }
+    },
+    "Добавление в Apple Wallet" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add to Apple Wallet"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Добавление в Apple Wallet"
+          }
+        }
+      }
+    },
+    "Локальное оформление" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Local Artwork"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Локальное оформление"
+          }
+        }
+      }
+    },
+    "На этом устройстве добавление фотопропуска недоступно." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This device can’t add the photo pass."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "На этом устройстве добавление фотопропуска недоступно."
+          }
+        }
+      }
+    },
+    "Не удалось открыть системный экран добавления пропуска." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn’t open the system pass confirmation screen."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не удалось открыть системный экран добавления пропуска."
+          }
+        }
+      }
+    },
+    "Открыть подписанный .pkpass" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Signed .pkpass"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Открыть подписанный .pkpass"
+          }
+        }
+      }
+    },
+    "Сменить фото" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Change Photo"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сменить фото"
+          }
+        }
+      }
+    },
+    "Сохраните фото и экспортируйте ZIP. Подпишите пропуск с этим оформлением локально по инструкции docs/wallet-photo.md. Затем откройте полученный .pkpass и подтвердите добавление в Wallet." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Save the photo and export the ZIP. Sign a pass with your artwork locally using docs/wallet-photo.md. Open the signed .pkpass and confirm in Wallet."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сохраните фото и экспортируйте ZIP. Подпишите пропуск с этим оформлением локально по инструкции docs/wallet-photo.md. Затем откройте полученный .pkpass и подтвердите добавление в Wallet."
+          }
+        }
+      }
+    },
+    "Удалить локальное оформление?" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete local artwork?"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Удалить локальное оформление?"
+          }
+        }
+      }
+    },
+    "Удалить оформление" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete Artwork"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Удалить оформление"
+          }
+        }
+      }
+    },
+    "Фото будет удалено из Swiss Knife. Номер проекта, экспортированные файлы и пропуск в Wallet сохранятся." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The photo will be removed from Swiss Knife. The project number, exported files, and Wallet pass will stay."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Фото будет удалено из Swiss Knife. Номер проекта, экспортированные файлы и пропуск в Wallet сохранятся."
+          }
+        }
+      }
+    },
+    "Фотография в пропуске отличается от сохранённой. Экспортируйте и подпишите текущий проект." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The photo in the pass differs from your saved artwork. Export and sign the current project."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Фотография в пропуске отличается от сохранённой. Экспортируйте и подпишите текущий проект."
+          }
+        }
+      }
+    },
+    "Фотокарта Wallet" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wallet Photo Card"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Фотокарта Wallet"
+          }
+        }
+      }
+    },
+    "Экспорт проекта для эмитента" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Export Issuer Project"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Экспорт проекта для эмитента"
+          }
+        }
+      }
+    },
+    "Этот .pkpass не соответствует вашему проекту фотокарты." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This .pkpass doesn’t match your photo card project."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Этот .pkpass не соответствует вашему проекту фотокарты."
+          }
+        }
+      }
+    },
+    "Кадрирование, экспорт и добавление подписанного пропуска" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crop artwork, export, and add a signed pass"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Кадрирование, экспорт и добавление подписанного пропуска"
+          }
+        }
+      }
+    },
+    "Swiss Knife не может проверить системные резервные копии или восстановить коллекции автоматически. Если стандартной коллекции нет в iOS, сохраните текущие пары." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Swiss Knife can’t verify iOS backups or restore collections automatically. Keep your current pairs if iOS doesn’t offer the default collection."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Swiss Knife не может проверить системные резервные копии или восстановить коллекции автоматически. Если стандартной коллекции нет в iOS, сохраните текущие пары."
+          }
+        }
+      }
+    },
+    "В меню «Поделиться» выберите «Сохранить изображение», затем откройте Настройки → Обои → Добавить новые обои → Фото." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose Save Image in the share sheet, then open Settings → Wallpaper → Add New Wallpaper → Photos."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В меню «Поделиться» выберите «Сохранить изображение», затем откройте Настройки → Обои → Добавить новые обои → Фото."
+          }
+        }
+      }
+    },
+    "Восстановление стандартных обоев" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restore Default Wallpapers"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Восстановление стандартных обоев"
+          }
+        }
+      }
+    },
+    "Для этого пакета нет доступного предпросмотра." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A preview is unavailable for this package."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Для этого пакета нет доступного предпросмотра."
+          }
+        }
+      }
+    },
+    "Пакет сохранён в разделе «Мои обои»." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The package was saved in My Wallpapers."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Пакет сохранён в разделе «Мои обои»."
+          }
+        }
+      }
+    },
+    "Подготовка обоев…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preparing wallpapers…"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Подготовка обоев…"
+          }
+        }
+      }
+    },
+    "Поделиться фото · %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Share Photo · %@"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Поделиться фото · %@"
+          }
+        }
+      }
+    },
+    "Предпросмотр одной пары из пакета." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preview of one pair in this package."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Предпросмотр одной пары из пакета."
+          }
+        }
+      }
+    },
+    "Скачать .tendies" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Download .tendies"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Скачать .tendies"
+          }
+        }
+      }
+    },
+    "Сначала добавьте стандартную пару в Настройки → Обои → Добавить новые обои. Затем удалите нужные пользовательские пары по одной в галерее экрана блокировки." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "First add a default pair in Settings → Wallpaper → Add New Wallpaper. Then remove the selected custom pairs individually from the Lock Screen gallery."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сначала добавьте стандартную пару в Настройки → Обои → Добавить новые обои. Затем удалите нужные пользовательские пары по одной в галерее экрана блокировки."
+          }
+        }
+      }
+    },
+    "Текущий способ установки может изменить существующие коллекции. Автоматическое восстановление не гарантируется." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This installation method may change existing collections. Automatic restoration isn’t guaranteed."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Текущий способ установки может изменить существующие коллекции. Автоматическое восстановление не гарантируется."
+          }
+        }
+      }
+    },
+    "Удаление установленных обоев" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete Installed Wallpapers"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Удаление установленных обоев"
+          }
+        }
+      }
+    },
+    "Установить" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Install"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Установить"
+          }
+        }
+      }
+    },
+    "Установить пакет обоев?" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Install this wallpaper package?"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Установить пакет обоев?"
+          }
+        }
+      }
+    },
+    "Установленные обои iOS" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Installed iOS Wallpapers"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Установленные обои iOS"
+          }
+        }
+      }
+    },
+    "Чтобы сменить обои, откройте Настройки → Обои." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To change your wallpaper, open Settings → Wallpaper."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Чтобы сменить обои, откройте Настройки → Обои."
+          }
+        }
+      }
+    },
+    "Экспорт фото" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Export Photos"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Экспорт фото"
+          }
+        }
+      }
+    },
+    "Этот пакет не содержит одной поддерживаемой пары статических обоев." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This package does not contain a single supported static wallpaper pair."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Этот пакет не содержит одной поддерживаемой пары статических обоев."
+          }
+        }
+      }
+    },
+    "Прежнее оформление сохранено. Выберите исходное фото снова, чтобы подготовить формат для Wallet." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your previous artwork is saved. Select the original photo again to prepare it for Wallet."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Прежнее оформление сохранено. Выберите исходное фото снова, чтобы подготовить формат для Wallet."
+          }
+        }
+      }
+    },
+    "Чтобы изменить кадрирование, выберите исходное фото снова." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Select the original photo again to change the crop."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Чтобы изменить кадрирование, выберите исходное фото снова."
+          }
+        }
+      }
+    },
+    "Удерживайте экран блокировки. Найдите нужную пару по предпросмотру, смахните её вверх и подтвердите удаление." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Touch and hold the Lock Screen. Find the pair by its preview, swipe up on it, then confirm deletion."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Удерживайте экран блокировки. Найдите нужную пару по предпросмотру, смахните её вверх и подтвердите удаление."
+          }
+        }
+      }
+    },
+    "Действителен до" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valid Until"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Действителен до"
+          }
+        }
+      }
+    },
+    "Выбрать сертификат .p12" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose .p12 Identity"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Выбрать сертификат .p12"
+          }
+        }
+      }
+    },
+    "Пароль файла .p12" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : ".p12 File Password"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Пароль файла .p12"
+          }
+        }
+      }
+    },
+    "Выберите свою защищённую идентичность Pass Type ID из «На моём iPhone». Для хранения ключа нужен код-пароль устройства." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose your protected Pass Type ID identity from On My iPhone. A device passcode is required to store the key."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Выберите свою защищённую идентичность Pass Type ID из «На моём iPhone». Для хранения ключа нужен код-пароль устройства."
+          }
+        }
+      }
+    },
+    "Сертификат эмитента" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Issuer Certificate"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сертификат эмитента"
+          }
+        }
+      }
+    },
+    "Имя эмитента" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Issuer Name"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Имя эмитента"
+          }
+        }
+      }
+    },
+    "Название пропуска" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pass Title"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Название пропуска"
+          }
+        }
+      }
+    },
+    "Назначение пропуска" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pass Purpose"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Назначение пропуска"
+          }
+        }
+      }
+    },
+    "Почтовый адрес эмитента" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Issuer Mailing Address"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Почтовый адрес эмитента"
+          }
+        }
+      }
+    },
+    "Телефон эмитента" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Issuer Phone"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Телефон эмитента"
+          }
+        }
+      }
+    },
+    "Электронная почта эмитента" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Issuer Email"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Электронная почта эмитента"
+          }
+        }
+      }
+    },
+    "Данные на пропуске" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pass Details"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Данные на пропуске"
+          }
+        }
+      }
+    },
+    "Укажите фактическое назначение пропуска и контакты своего проекта или организации." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter the actual purpose of the pass and the contact details for your project or organization."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Укажите фактическое назначение пропуска и контакты своего проекта или организации."
+          }
+        }
+      }
+    },
+    "Удалить сертификат и ключ" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove Certificate and Key"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Удалить сертификат и ключ"
+          }
+        }
+      }
+    },
+    "Эмитент фотокарты" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Photo Card Issuer"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Эмитент фотокарты"
+          }
+        }
+      }
+    },
+    "Не удалось открыть выбранный файл сертификата." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn’t open the selected identity file."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не удалось открыть выбранный файл сертификата."
+          }
+        }
+      }
+    },
+    "Удалить сертификат и ключ?" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove the certificate and key?"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Удалить сертификат и ключ?"
+          }
+        }
+      }
+    },
+    "Ключ и данные эмитента будут удалены из Keychain. Фото, экспорт и уже добавленные пропуска сохранятся." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The key and issuer details will be removed from Keychain. Your photo, exports, and existing Wallet passes will stay."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ключ и данные эмитента будут удалены из Keychain. Фото, экспорт и уже добавленные пропуска сохранятся."
+          }
+        }
+      }
+    },
+    "Заполните назначение, имя, адрес, телефон и электронную почту эмитента." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter the pass purpose and the issuer’s name, address, phone, and email."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Заполните назначение, имя, адрес, телефон и электронную почту эмитента."
+          }
+        }
+      }
+    },
+    "Добавьте действующий сертификат Pass Type ID и ключ эмитента." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add a valid Pass Type ID certificate and its private key."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Добавьте действующий сертификат Pass Type ID и ключ эмитента."
+          }
+        }
+      }
+    },
+    "Нужен действующий сертификат Pass Type ID Apple с соответствующим ключом RSA и цепочкой WWDR G4." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A valid Apple Pass Type ID certificate with its RSA key and a WWDR G4 chain is required."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Нужен действующий сертификат Pass Type ID Apple с соответствующим ключом RSA и цепочкой WWDR G4."
+          }
+        }
+      }
+    },
+    "Не удалось открыть .p12. Проверьте пароль и целостность файла." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn’t open the .p12 file. Check its password and file integrity."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не удалось открыть .p12. Проверьте пароль и целостность файла."
+          }
+        }
+      }
+    },
+    "Выберите защищённый файл .p12 с одной идентичностью эмитента." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose a protected .p12 file with one issuer identity."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Выберите защищённый файл .p12 с одной идентичностью эмитента."
+          }
+        }
+      }
+    },
+    "Не удалось использовать Keychain. Проверьте, что на устройстве установлен код-пароль." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn’t use Keychain. Check that the device has a passcode."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не удалось использовать Keychain. Проверьте, что на устройстве установлен код-пароль."
+          }
+        }
+      }
+    },
+    "Сохраните фото в формате фотокарты перед выпуском пропуска." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Save the photo in the photo card format before issuing the pass."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сохраните фото в формате фотокарты перед выпуском пропуска."
+          }
+        }
+      }
+    },
+    "Не удалось подготовить фотопропуск. Проверьте оформление и данные эмитента." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn’t prepare the photo pass. Check your artwork and issuer details."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не удалось подготовить фотопропуск. Проверьте оформление и данные эмитента."
+          }
+        }
+      }
+    },
+    "Настроить эмитента" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Set Up Issuer"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Настроить эмитента"
+          }
+        }
+      }
+    },
+    "Данные эмитента и сертификат" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Issuer Details and Certificate"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Данные эмитента и сертификат"
+          }
+        }
+      }
+    },
+    "Добавить в Wallet" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add to Wallet"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Добавить в Wallet"
+          }
+        }
+      }
+    },
+    "Сертификат истёк. Удалите его и настройте новый сертификат того же Pass Type ID." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The certificate expired. Remove it and configure a new certificate for the same Pass Type ID."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сертификат истёк. Удалите его и настройте новый сертификат того же Pass Type ID."
+          }
+        }
+      }
+    },
+    "Настройте свой сертификат, чтобы подписывать фотопропуск на iPhone. Экспорт ZIP и импорт готового .pkpass доступны для подписи на компьютере." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Set up your certificate to sign the photo pass on iPhone. You can also export the ZIP, sign it on a computer, then import the .pkpass."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Настройте свой сертификат, чтобы подписывать фотопропуск на iPhone. Экспорт ZIP и импорт готового .pkpass доступны для подписи на компьютере."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

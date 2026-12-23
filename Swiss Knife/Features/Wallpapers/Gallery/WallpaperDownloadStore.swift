@@ -1,6 +1,6 @@
 import Foundation
 
-struct WallpaperDownload: Identifiable {
+nonisolated struct WallpaperDownload: Identifiable, Sendable {
     let url: URL
     let date: Date?
 
@@ -11,7 +11,7 @@ struct WallpaperDownload: Identifiable {
     }
 }
 
-struct WallpaperDownloadStore {
+nonisolated struct WallpaperDownloadStore {
     let documents: URL
     private let files = FileManager.default
 

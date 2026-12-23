@@ -6,6 +6,7 @@ struct WallpaperPackageView: View {
     enum Source {
         case catalog(WallpaperGalleryItem)
         case download(WallpaperDownload)
+        case history
     }
 
     private struct Photo: Identifiable {
@@ -19,14 +20,19 @@ struct WallpaperPackageView: View {
     let source: Source
     var onInstall: ((URL) -> Void)? = nil
     var canInstall = true
+    var library: WallpaperLibraryActions? = nil
 
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.scenePhase) private var scenePhase
     @State private var work: Task<Void, Never>?
     @State private var photos: [Photo] = []
     @State private var photoToShare: Photo?
     @State private var message: String?
     @State private var showMessage = false
     @State private var confirmInstall = false
+    @State private var localPreview: WallpaperLocalPreview?
+    @State private var showHome = false
+    @State private var isLoadingPreview = false
     private let gallery = WallpaperGalleryManager.shared
 
     var body: some View {
@@ -39,11 +45,16 @@ struct WallpaperPackageView: View {
                             Image(uiImage: first.image)
                                 .resizable()
                                 .scaledToFit()
+                        } else if let image = localImage {
+                            Image(uiImage: image)
+                                .resizable()
+                                .scaledToFit()
                         } else {
                             Image(systemName: "photo")
                                 .font(.largeTitle)
                                 .foregroundStyle(.tertiary)
                             CatalogThumbnailImage(url: previewURL)
+                            if isLoadingPreview { ProgressView() }
                         }
                     }
                     .frame(width: geometry.size.width, height: geometry.size.height)
@@ -53,6 +64,21 @@ struct WallpaperPackageView: View {
 
                 ScrollView {
                     VStack(alignment: .leading, spacing: 12) {
+                        if let preview = localPreview, photos.isEmpty {
+                            if preview.home != nil {
+                                Picker(L("Экран"), selection: $showHome) {
+                                    Text(L("Экран блокировки")).tag(false)
+                                    Text(L("Домашний экран")).tag(true)
+                                }
+                                .pickerStyle(.segmented)
+                            }
+                            if preview.pairs > 1 {
+                                Text(L("Предпросмотр одной пары из пакета.")).font(.footnote)
+                            }
+                        } else if library != nil && localImage == nil && !isLoadingPreview {
+                            Text(L("Для этого пакета нет доступного предпросмотра."))
+                                .font(.footnote)
+                        }
                         if work != nil {
                             ProgressView(L("Подготовка обоев…"))
                         } else if photos.isEmpty {
@@ -66,9 +92,11 @@ struct WallpaperPackageView: View {
                                     .buttonStyle(.bordered)
                                     .disabled(!canOpenPackage)
                             }
-                            Button(L("Экспорт фото")) { preparePhotos() }
-                                .buttonStyle(.bordered)
-                                .disabled(!canOpenPackage)
+                            if !isHistory {
+                                Button(L("Экспорт фото")) { preparePhotos() }
+                                    .buttonStyle(.bordered)
+                                    .disabled(!canOpenPackage)
+                            }
                         } else {
                             ForEach(photos) { photo in
                                 Button(L("Поделиться фото · %@", photo.screen.title)) { photoToShare = photo }
@@ -76,6 +104,9 @@ struct WallpaperPackageView: View {
                             }
                             Text(L("В меню «Поделиться» выберите «Сохранить изображение», затем откройте Настройки → Обои → Добавить новые обои → Фото."))
                                 .font(.footnote)
+                        }
+                        if let library {
+                            WallpaperLibraryControls(actions: library, preview: localPreview) { dismiss() }
                         }
                     }
                     .padding()
@@ -108,12 +139,32 @@ struct WallpaperPackageView: View {
                 work?.cancel()
                 work = nil
             }
+            .task(id: scenePhase) {
+                guard scenePhase == .active, let library, let file = library.item.downloads.first else { return }
+                localPreview = nil
+                isLoadingPreview = true
+                defer { if !Task.isCancelled { isLoadingPreview = false } }
+                let preview = try? await WallpaperLibraryReader.shared.preview(
+                    id: library.item.id, file: file, in: library.store
+                )
+                if !Task.isCancelled { localPreview = preview }
+            }
         }
+    }
+
+    private var localImage: UIImage? {
+        let data = (showHome ? localPreview?.home : localPreview?.lock) ?? library?.item.record?.thumbnail
+        return data.flatMap { UIImage(data: $0) }
     }
 
     private var canOpenPackage: Bool {
         if case .catalog(let item) = source { return gallery.downloadURL(for: item) != nil }
-        return true
+        return !isHistory
+    }
+
+    private var isHistory: Bool {
+        if case .history = source { return true }
+        return false
     }
 
     private func preparePhotos() {
@@ -127,6 +178,8 @@ struct WallpaperPackageView: View {
             case .download(let item):
                 url = try gallery.downloads.file(for: item)
                 temporary = false
+            case .history:
+                return
             }
             defer { if temporary { try? FileManager.default.removeItem(at: url) } }
 
@@ -149,7 +202,7 @@ struct WallpaperPackageView: View {
     private func saveDownload(_ item: WallpaperGalleryItem) {
         run {
             _ = try await download(item)
-            present(L("Пакет сохранён в разделе «Скачанные .tendies»."))
+            present(L("Пакет сохранён в разделе «Мои обои»."))
         }
     }
 
@@ -165,11 +218,10 @@ struct WallpaperPackageView: View {
 
     private func download(_ item: WallpaperGalleryItem) async throws -> URL {
         let url = try await gallery.fetchPackage(item)
+        defer { try? FileManager.default.removeItem(at: url) }
         try await TendiesExporter.validateDownload(at: url)
         try Task.checkCancellation()
-        let saved = try gallery.downloads.save(url, name: item.name)
-        try? FileManager.default.removeItem(at: url)
-        return saved
+        return try gallery.downloads.save(url, name: item.name)
     }
 
     private func run(_ operation: @escaping @MainActor () async throws -> Void) {
@@ -201,93 +253,6 @@ struct WallpaperPackageView: View {
             throw TendiesEditorError.unsupportedImage
         }
         return UIImage(cgImage: image)
-    }
-}
-
-struct WallpaperDownloadsView: View {
-    private let store = WallpaperGalleryManager.shared.downloads
-    @State private var files: [WallpaperDownload] = []
-    @State private var previewItem: WallpaperDownload?
-    @State private var pendingRemoval: WallpaperDownload?
-    @State private var confirmingRemoval = false
-    @State private var error: String?
-    @State private var showError = false
-
-    var body: some View {
-        List {
-            if files.isEmpty && error == nil {
-                Text(L("Скачанных пакетов пока нет."))
-                    .foregroundStyle(.secondary)
-            }
-            ForEach(files) { file in
-                HStack {
-                    Button { previewItem = file } label: {
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text(file.name)
-                            HStack {
-                                Text(file.fileLabel).font(.system(.caption, design: .monospaced))
-                                if let date = file.date {
-                                    Text(date, format: .dateTime.day().month().year().hour().minute().second())
-                                }
-                            }
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                        }
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.borderless)
-                    Button(role: .destructive) {
-                        pendingRemoval = file
-                        confirmingRemoval = true
-                    } label: {
-                        Image(systemName: "trash")
-                    }
-                    .buttonStyle(.borderless)
-                    .accessibilityLabel(L("Удалить загрузку %@", file.name))
-                }
-            }
-        }
-        .navigationTitle(L("Скачанные .tendies"))
-        .navigationBarTitleDisplayMode(.inline)
-        .onAppear { reload() }
-        .refreshable { reload() }
-        .fullScreenCover(item: $previewItem, onDismiss: reload) { file in
-            WallpaperPackageView(title: file.name, previewURL: nil, source: .download(file))
-        }
-        .alert(L("Удалить загрузку?"), isPresented: $confirmingRemoval, presenting: pendingRemoval) { file in
-            Button(L("Удалить"), role: .destructive) {
-                pendingRemoval = nil
-                do {
-                    try store.remove(file)
-                    reload()
-                } catch {
-                    present(error)
-                }
-            }
-            Button(L("Отмена"), role: .cancel) { pendingRemoval = nil }
-        } message: { file in
-            Text(L("Будет удалён скачанный файл «%@». Установленные обои сохранятся.", "\(file.name) · \(file.fileLabel)"))
-        }
-        .alert(L("Скачанные .tendies"), isPresented: $showError) {
-            Button(L("Понятно"), role: .cancel) {}
-        } message: {
-            Text(error ?? "")
-        }
-    }
-
-    private func reload() {
-        do {
-            files = try store.list()
-            error = nil
-        } catch {
-            present(error)
-        }
-    }
-
-    private func present(_ failure: Error) {
-        error = failure.localizedDescription
-        showError = true
     }
 }
 

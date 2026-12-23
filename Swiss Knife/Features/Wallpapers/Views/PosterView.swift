@@ -153,12 +153,8 @@ struct PosterView: View {
                 .disabled(posterMgr.isInstalling || isOptimizingTendies)
                 .listRowInsets(EdgeInsets(top: 10, leading: 16, bottom: 10, trailing: 16))
 
-                NavigationLink(destination: WallpaperDownloadsView()) {
-                    badgeRowLabel("Скачанные .tendies", icon: "arrow.down.circle.fill", tint: .indigo)
-                }
-
-                NavigationLink(destination: SystemWallpaperGuideView()) {
-                    badgeRowLabel("Установленные обои iOS", icon: "iphone", tint: .orange)
+                NavigationLink(destination: WallpaperLibraryView()) {
+                    badgeRowLabel(L("Мои обои"), icon: "photo.on.rectangle.angled", tint: .indigo)
                 }
 
                 ZStack(alignment: .leading) {

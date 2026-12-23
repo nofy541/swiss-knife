@@ -8,6 +8,8 @@
 
 /* Begin PBXBuildFile section */
 		AF0E330E306EED89005F6EDD /* ZIPFoundation in Frameworks */ = {isa = PBXBuildFile; productRef = AF0E330D306EED89005F6EDD /* ZIPFoundation */; };
+		D541E27B2D1641F391D0E107 /* X509 in Frameworks */ = {isa = PBXBuildFile; productRef = D541E27B2D1641F391D0E105 /* X509 */; };
+		D541E27B2D1641F391D0E108 /* SwiftASN1 in Frameworks */ = {isa = PBXBuildFile; productRef = D541E27B2D1641F391D0E106 /* SwiftASN1 */; };
 		AF63A71C3075521900C6568E /* AirliftFFI.xcframework in Frameworks */ = {isa = PBXBuildFile; fileRef = AF63A71A3075520F00C6568E /* AirliftFFI.xcframework */; };
 		AF63A71D3075521900C6568E /* AirliftFFI.xcframework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = AF63A71A3075520F00C6568E /* AirliftFFI.xcframework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		AFF0538D308933F60087D225 /* libgrabkernel2.dylib in Frameworks */ = {isa = PBXBuildFile; fileRef = AFF0538C308933F60087D225 /* libgrabkernel2.dylib */; };
@@ -88,6 +90,8 @@
 				AFF05B2F30893A140087D225 /* libxpf.dylib in Frameworks */,
 				AFF0538D308933F60087D225 /* libgrabkernel2.dylib in Frameworks */,
 				AF0E330E306EED89005F6EDD /* ZIPFoundation in Frameworks */,
+				D541E27B2D1641F391D0E107 /* X509 in Frameworks */,
+				D541E27B2D1641F391D0E108 /* SwiftASN1 in Frameworks */,
 				AF63A71C3075521900C6568E /* AirliftFFI.xcframework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -161,6 +165,8 @@
 			name = "Swiss Knife";
 			packageProductDependencies = (
 				AF0E330D306EED89005F6EDD /* ZIPFoundation */,
+				D541E27B2D1641F391D0E105 /* X509 */,
+				D541E27B2D1641F391D0E106 /* SwiftASN1 */,
 			);
 			productName = "Swiss Knife";
 			productReference = CC1C8B392F71DF9C00206982 /* Swiss Knife.app */;
@@ -275,6 +281,8 @@
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
 				AF0E330C306EED89005F6EDD /* XCRemoteSwiftPackageReference "ZIPFoundation" */,
+				D541E27B2D1641F391D0E103 /* XCRemoteSwiftPackageReference "swift-certificates" */,
+				D541E27B2D1641F391D0E104 /* XCRemoteSwiftPackageReference "swift-asn1" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = CC1C8B3A2F71DF9C00206982 /* Products */;
@@ -661,6 +669,22 @@
 				minimumVersion = 0.9.20;
 			};
 		};
+		D541E27B2D1641F391D0E103 /* XCRemoteSwiftPackageReference "swift-certificates" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/apple/swift-certificates.git";
+			requirement = {
+				kind = exactVersion;
+				version = 1.23.1;
+			};
+		};
+		D541E27B2D1641F391D0E104 /* XCRemoteSwiftPackageReference "swift-asn1" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/apple/swift-asn1.git";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 1.3.0;
+			};
+		};
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
@@ -668,6 +692,16 @@
 			isa = XCSwiftPackageProductDependency;
 			package = AF0E330C306EED89005F6EDD /* XCRemoteSwiftPackageReference "ZIPFoundation" */;
 			productName = ZIPFoundation;
+		};
+		D541E27B2D1641F391D0E105 /* X509 */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = D541E27B2D1641F391D0E103 /* XCRemoteSwiftPackageReference "swift-certificates" */;
+			productName = X509;
+		};
+		D541E27B2D1641F391D0E106 /* SwiftASN1 */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = D541E27B2D1641F391D0E104 /* XCRemoteSwiftPackageReference "swift-asn1" */;
+			productName = SwiftASN1;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

@@ -147,13 +147,10 @@ enum TendiesExporter {
                   !main.localizedCaseInsensitiveContains("<animation") else {
                 throw TendiesEditorError.unsupportedWallpaper
             }
-            let parser = TendiesCAMLImageParser()
-            let xml = XMLParser(data: mainData)
-            xml.shouldResolveExternalEntities = false
-            xml.delegate = parser
-            guard xml.parse(), !parser.paths.isEmpty else { throw TendiesEditorError.unsupportedWallpaper }
+            let paths = WallpaperArchivePaths.imagePaths(in: mainData)
+            guard !paths.isEmpty else { throw TendiesEditorError.unsupportedWallpaper }
             var images: [String: Data] = [:]
-            for path in parser.paths {
+            for path in paths {
                 try Task.checkCancellation()
                 guard let safe = safeRelativePath(path) else { continue }
                 let imageURL = ca.appendingPathComponent(safe)
@@ -357,13 +354,7 @@ enum TendiesExporter {
     }
 
     nonisolated static func safeRelativePath(_ raw: String) -> String? {
-        let path = raw.replacingOccurrences(of: "\\", with: "/")
-        let components = path.split(separator: "/", omittingEmptySubsequences: true).map(String.init)
-        guard !path.hasPrefix("/"), !path.contains(":"), !path.contains("\0"), !components.isEmpty,
-              !components.contains(where: { $0 == ".." || $0 == "." }),
-              components.first != "__MACOSX",
-              !components.contains(where: { $0.hasPrefix("._") || $0 == ".DS_Store" }) else { return nil }
-        return components.joined(separator: "/")
+        WallpaperArchivePaths.safeRelativePath(raw)
     }
 
     private static func findFiles(named name: String, in root: URL) -> [URL] {
@@ -404,18 +395,6 @@ enum TendiesExporter {
             index += 1
         }
         return candidate
-    }
-}
-
-private final class TendiesCAMLImageParser: NSObject, XMLParserDelegate {
-    var paths: [String] = []
-    private var seen: Set<String> = []
-
-    func parser(_ parser: XMLParser, didStartElement elementName: String, namespaceURI: String?, qualifiedName qName: String?, attributes attributeDict: [String: String] = [:]) {
-        let isImageElement = elementName == "CGImage" || (elementName == "contents" && attributeDict["type"] == "CGImage")
-        guard isImageElement, let src = attributeDict["src"], !seen.contains(src) else { return }
-        seen.insert(src)
-        paths.append(src)
     }
 }
 
