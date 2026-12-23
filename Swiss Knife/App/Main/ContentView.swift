@@ -1140,7 +1140,7 @@ struct ContentView: View {
     }
 
     private var walletPhotoSection: some View {
-        Section(header: CustomSectionHeader(title: L("Wallet"), icon: "photo.on.rectangle")) {
+        Section {
             if #available(iOS 27.0, *) {
                 NavigationLink { WalletPhotoView() } label: {
                     ActionRowLabel(
@@ -1158,6 +1158,8 @@ struct ContentView: View {
                     tint: .secondary
                 )
             }
+        } header: {
+            CustomSectionHeader(title: L("Wallet"), icon: "photo.on.rectangle")
         } footer: {
             if #available(iOS 27.0, *) {
                 Text(L("Если сертификат ещё не настроен, откройте раздел и нажмите «Настроить эмитента»."))
