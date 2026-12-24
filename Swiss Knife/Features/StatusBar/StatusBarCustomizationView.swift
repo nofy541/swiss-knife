@@ -11,6 +11,8 @@ struct StatusBarCustomizationView: View {
     @State private var message = ""
     @State private var failed = false
     @State private var showCheck = false
+    @State private var loaded = false
+    @State private var showRestart = false
     @State private var activeID: UUID?
     @State private var stage = ""
     @State private var worker: Task<String, Error>?
@@ -22,9 +24,21 @@ struct StatusBarCustomizationView: View {
         Form {
             if modern || StatusBarConfig.supportsLocalRestore {
                 if modern { preview }
-                Section(header: Text(L("Операторы"))) {
+                Section {
                     TextField(L("Основная SIM"), text: $config.carrier)
+                    if modern && (config.carrierOn || config.show5G || config.gsmOn || config.carrierBadgeOn) {
+                        Button(L("Вернуть системную сеть SIM 1")) { config.restorePrimarySIM() }
+                    }
                     TextField(L("Вторая SIM / eSIM"), text: $config.secondaryCarrier)
+                    if modern && (config.secondaryCarrierOn || config.secondaryGsmOn || config.secondaryCarrierBadgeOn) {
+                        Button(L("Вернуть системную сеть SIM 2")) { config.restoreSecondarySIM() }
+                    }
+                } header: {
+                    Text(L("Операторы"))
+                } footer: {
+                    if modern {
+                        Text(L("Очистите поле для отмены замены имени. Возврат системной сети также отключит подмену 5G и делений выбранной SIM. Затем нажмите «Применить»."))
+                    }
                 }.disableAutocorrection(true)
                 if modern {
                     archiveControls
@@ -50,6 +64,8 @@ struct StatusBarCustomizationView: View {
             }
         }
         .onAppear {
+            guard !loaded else { return }
+            loaded = true
             if modern, let last = try? JSONDecoder().decode(StatusBarConfig.self, from: saved) {
                 config = last
             }
@@ -68,6 +84,9 @@ struct StatusBarCustomizationView: View {
         }
         .navigationBarBackButtonHidden(busy)
         .navigationTitle(L("Строка состояния"))
+        .alert(L("Перезагрузите iPhone"), isPresented: $showRestart) {
+            Button("OK", role: .cancel) {}
+        } message: { Text(message) }
         .confirmationDialog(L("Сбросить все настройки строки состояния?"), isPresented: $resetting, titleVisibility: .visible) {
             Button(L("Сбросить"), role: .destructive) { submit(.reset) }
         }
@@ -151,7 +170,10 @@ struct StatusBarCustomizationView: View {
                 Toggle(L("Я временно отключил «Локатор»"), isOn: $confirmed)
             }
             if busy && !modern { ProgressView() }
-            Button(L("Применить")) { submit(.apply) }
+            Button(L("Применить")) {
+                if modern && !config.hasOverrides { resetting = true }
+                else { submit(.apply) }
+            }
             if modern {
                 Button(L("Проверить архив на устройстве")) { submit(.inspect) }
                 if let last = try? JSONDecoder().decode(StatusBarConfig.self, from: saved) {
@@ -165,7 +187,7 @@ struct StatusBarCustomizationView: View {
             Button(L("Сбросить настройки строки состояния"), role: .destructive) { resetting = true }
         } footer: {
             Text(L(modern
-                ? "После применения или сброса выполните Respring. Проверка сравнивает файл с выбранными настройками."
+                ? "После применения или сброса полностью перезагрузите iPhone. Respring может вернуть прежнее имя."
                 : "Нужны файл сопряжения и LocalDevVPN. После операции снова включите «Локатор», если отключали его."))
         }
         .disabled(StatusBarConfig.needsFindMyConfirmation && !confirmed)
@@ -174,7 +196,7 @@ struct StatusBarCustomizationView: View {
                 Text(message).foregroundColor(failed ? .red : .primary)
                     .fixedSize(horizontal: false, vertical: true).textSelection(.enabled)
             }
-            Button("Respring") { mgr.respring() }
+            if !modern { Button("Respring") { mgr.respring() } }
         }
     }
 
@@ -193,7 +215,7 @@ struct StatusBarCustomizationView: View {
         busy = true
         failed = false
         message = ""
-        let snapshot = config
+        let snapshot = modern ? config.normalized : config
         let selected = engine
         if modern {
             let id = UUID()
@@ -223,9 +245,11 @@ struct StatusBarCustomizationView: View {
                     if operation == .apply {
                         saved = try JSONEncoder().encode(snapshot)
                         config = snapshot
+                        showRestart = true
                     } else if operation == .reset {
                         saved = Data()
                         config = StatusBarConfig()
+                        showRestart = true
                     }
                 } catch {
                     failed = true

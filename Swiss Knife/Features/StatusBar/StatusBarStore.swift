@@ -23,7 +23,18 @@ nonisolated enum StatusBarStore {
                 NSLocalizedDescriptionKey: L("Выберите доступный движок для системных файлов в главном меню.")
             ])
         }
-        let expected = operation == .reset ? nil : try config.archive()
+        return try perform(operation, config: config, engine: engine, progress: progress)
+    }
+
+    static func perform(_ operation: Operation, config: StatusBarConfig, engine: ExploitEngine,
+                        progress: @Sendable (String) -> Void) throws -> String {
+        let expected: Data?
+        switch operation {
+        case .apply: expected = try config.archive()
+        case .inspect: expected = config.hasOverrides ? try? config.archive() : nil
+        case .reset: expected = nil
+        case .checkBattery: return try config.batteryReport()
+        }
         try Task.checkCancellation()
         progress(L("Доступ к файлу"))
         let path = StatusBarArchive.path
@@ -32,20 +43,27 @@ nonisolated enum StatusBarStore {
             progress(L("Чтение архива"))
             let url = URL(fileURLWithPath: access)
             let fm = FileManager.default
-            let exists = fm.fileExists(atPath: access)
+            let exists: Bool
+            do {
+                _ = try fm.attributesOfItem(atPath: access)
+                exists = true
+            } catch CocoaError.fileReadNoSuchFile {
+                exists = false
+            } catch CocoaError.fileNoSuchFile {
+                exists = false
+            }
             if operation == .inspect {
-                guard exists else { throw CocoaError(.fileReadNoSuchFile) }
-                let actual = try Data(contentsOf: url)
-                guard actual == expected else {
-                    return L("Архив на устройстве отличается от выбранных настроек.")
+                guard exists else {
+                    return L("Архива на устройстве нет. Если старое имя всё ещё видно, полностью перезагрузите iPhone.")
                 }
-                return L("Архив на устройстве совпадает с выбранными настройками.")
+                let actual = try Data(contentsOf: url)
+                let comparison = actual == expected
+                    ? L("Архив совпадает с выбранными настройками.")
+                    : L("Архив отличается от выбранных настроек.")
+                return comparison + "\n" + carrierSummary(actual)
             }
             if operation == .reset && !exists {
-                guard fm.isReadableFile(atPath: url.deletingLastPathComponent().path) else {
-                    throw CocoaError(.fileReadNoPermission)
-                }
-                return L("Архив строки состояния уже отсутствует.")
+                return L("Архив строки состояния уже отсутствует.") + "\n" + restartAdvice
             }
             try Task.checkCancellation()
             progress(L("Сохранение в Safety Net"))
@@ -56,12 +74,26 @@ nonisolated enum StatusBarStore {
                 progress(L("Запись и сверка архива"))
                 try SystemFileAccess.verifiedWrite(data: expected, targetPath: path, accessPath: access,
                                                     createIfMissing: true, engine: engine)
-                return L("Архив записан и проверен. Выполните Respring.")
+                let actual = try Data(contentsOf: url)
+                guard actual == expected else { throw CocoaError(.fileWriteUnknown) }
+                return L("Архив записан и проверен.") + "\n" + carrierSummary(actual) + "\n" + restartAdvice
             }
             progress(L("Удаление архива"))
             try fm.removeItem(at: url)
             guard !fm.fileExists(atPath: access) else { throw CocoaError(.fileWriteUnknown) }
-            return L("Архив удалён. Выполните Respring.")
+            return L("Архив удалён.") + "\n" + restartAdvice
         }
+    }
+
+    static var restartAdvice: String {
+        L("Полностью выключите и включите iPhone. Не выполняйте Respring — старое имя может вернуться.")
+    }
+
+    private static func carrierSummary(_ data: Data) -> String {
+        guard let names = StatusBarArchive.carrierNames(from: data) else {
+            return L("Не удалось прочитать имена операторов из архива.")
+        }
+        let empty = L("без замены имени")
+        return L("В архиве SIM 1 — %@, SIM 2 — %@.", names.primary ?? empty, names.secondary ?? empty)
     }
 }

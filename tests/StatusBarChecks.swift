@@ -12,6 +12,7 @@ struct StatusBarChecks {
         try checkArchive()
         try checkBattery()
         try checkRetry()
+        try checkCarrierReplacement()
         var config = StatusBarConfig()
         precondition((try? config.plist(reset: false)) == nil)
         config.carrier = "bad\nname"
@@ -40,6 +41,55 @@ struct StatusBarChecks {
             let files = try FileManager.default.contentsOfDirectory(atPath: folder.path)
             precondition(Set(files) == [file, "Info.plist", "Manifest.plist", "Status.plist", "Manifest.mbdb"])
         }
+    }
+
+    static func checkCarrierReplacement() throws {
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        SystemFileAccess.testURL = file
+        defer {
+            SystemFileAccess.testURL = nil
+            try? FileManager.default.removeItem(at: file)
+        }
+        var config = StatusBarConfig()
+        @discardableResult
+        func run(_ operation: StatusBarStore.Operation) throws -> String {
+            try StatusBarStore.perform(operation, config: config, engine: .hotd0g) { _ in }
+        }
+        for name in ["Старое длинное имя 🌙", "Федерал", "A"] {
+            config.carrier = name
+            let result = try run(.apply)
+            precondition(result.contains(name))
+            let actual = try Data(contentsOf: file)
+            precondition(StatusBarArchive.carrierNames(from: actual)?.primary == name)
+        }
+        config.carrier = "   "
+        precondition(!config.hasOverrides)
+        let report = try run(.inspect)
+        precondition(report.contains("SIM 1 — A"))
+        try run(.reset)
+        precondition(!FileManager.default.fileExists(atPath: file.path))
+        try run(.reset)
+        try run(.inspect)
+        config.carrier = "Первая"
+        config.secondaryCarrier = "Вторая"
+        config.show5G = true
+        config.gsmOn = true
+        config.timeOn = true
+        try run(.apply)
+        config.carrier = ""
+        try run(.apply)
+        let network = try Data(contentsOf: file)
+        let networkNames = StatusBarArchive.carrierNames(from: network)
+        precondition(networkNames != nil && networkNames?.primary == nil && networkNames?.secondary == "Вторая")
+        precondition(config.show5G && config.gsmOn)
+        config.restorePrimarySIM()
+        try run(.apply)
+        let records = try entries(Data(contentsOf: file))
+        precondition(records.contains { $0["secondaryCellularEntry"] != nil && $0["cellularEntry"] == nil })
+        config.restoreSecondarySIM()
+        try run(.apply)
+        let clock = try entries(Data(contentsOf: file))
+        precondition(clock.contains { $0["timeEntry"] != nil && $0["secondaryCellularEntry"] == nil })
     }
 
     static func checkArchive() throws {

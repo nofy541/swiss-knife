@@ -31,11 +31,38 @@ nonisolated struct StatusBarConfig: Sendable, Codable {
     var hideRotationLock: Bool { hidden.contains("RotationLock") }
     var hideQuietMode: Bool { hidden.contains("DoNotDisturb") }
 
-    func archive(validate: (Data) -> String? = StatusBarArchive.validateForSystem) throws -> Data {
+    var normalized: Self {
         var copy = self
         copy.carrier = carrier.trimmingCharacters(in: .whitespacesAndNewlines)
         copy.secondaryCarrier = secondaryCarrier.trimmingCharacters(in: .whitespacesAndNewlines)
         copy.time = time.trimmingCharacters(in: .whitespacesAndNewlines)
+        return copy
+    }
+
+    var hasOverrides: Bool {
+        let names = normalized
+        return names.carrierOn || names.secondaryCarrierOn || show5G || timeOn || batteryOn ||
+            gsmOn || secondaryGsmOn || carrierBadgeOn || secondaryCarrierBadgeOn || wifiOn ||
+            Self.archiveIcons.contains(where: { hidden.contains($0.0) })
+    }
+
+    mutating func restorePrimarySIM() {
+        carrier = ""
+        carrierBadge = ""
+        carrierBadgeOn = false
+        show5G = false
+        gsmOn = false
+    }
+
+    mutating func restoreSecondarySIM() {
+        secondaryCarrier = ""
+        secondaryCarrierBadge = ""
+        secondaryCarrierBadgeOn = false
+        secondaryGsmOn = false
+    }
+
+    func archive(validate: (Data) -> String? = StatusBarArchive.validateForSystem) throws -> Data {
+        var copy = normalized
         guard !timeOn || !copy.time.isEmpty else {
             throw NSError(domain: "StatusBar", code: 3, userInfo: [NSLocalizedDescriptionKey: L("Введите время.")])
         }
@@ -44,8 +71,7 @@ nonisolated struct StatusBarConfig: Sendable, Codable {
         }) else {
             throw NSError(domain: "StatusBar", code: 4, userInfo: [NSLocalizedDescriptionKey: L("Введите не более 64 символов в одну строку.")])
         }
-        guard copy.carrierOn || copy.secondaryCarrierOn || show5G || timeOn || batteryOn ||
-                gsmOn || wifiOn || Self.archiveIcons.contains(where: { hidden.contains($0.0) }) else {
+        guard copy.hasOverrides else {
             throw NSError(domain: "StatusBar", code: 5, userInfo: [NSLocalizedDescriptionKey: L("Выберите настройки или используйте сброс.")])
         }
         guard let data = StatusBarArchive.data(from: copy) else { throw CocoaError(.fileWriteUnknown) }
