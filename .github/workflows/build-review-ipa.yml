@@ -11,12 +11,20 @@ permissions:
 jobs:
   build:
     runs-on: macos-26-intel
-    timeout-minutes: 45
+    timeout-minutes: 75
     steps:
       - name: Checkout
         uses: actions/checkout@v7
         with:
           persist-credentials: false
+
+      - name: Check Dynamic Island profiles and charging capabilities
+        run: |
+          set -euo pipefail
+          xcrun swiftc \
+            "Swiss Knife/Exploits/Hotd0g/GestaltCatalog.swift" \
+            tests/GestaltLayoutChecks.swift -o "$RUNNER_TEMP/gestalt-layout-checks"
+          "$RUNNER_TEMP/gestalt-layout-checks"
 
       - name: Check status bar payload and backup
         run: |
