@@ -31,7 +31,7 @@ nonisolated struct StatusBarConfig: Sendable, Codable {
     var hideRotationLock: Bool { hidden.contains("RotationLock") }
     var hideQuietMode: Bool { hidden.contains("DoNotDisturb") }
 
-    func archive() throws -> Data {
+    func archive(validate: (Data) -> String? = StatusBarArchive.validateForSystem) throws -> Data {
         var copy = self
         copy.carrier = carrier.trimmingCharacters(in: .whitespacesAndNewlines)
         copy.secondaryCarrier = secondaryCarrier.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -49,8 +49,18 @@ nonisolated struct StatusBarConfig: Sendable, Codable {
             throw NSError(domain: "StatusBar", code: 5, userInfo: [NSLocalizedDescriptionKey: L("Выберите настройки или используйте сброс.")])
         }
         guard let data = StatusBarArchive.data(from: copy) else { throw CocoaError(.fileWriteUnknown) }
-        if let reason = StatusBarArchive.validateForSystem(data) {
-            throw NSError(domain: "StatusBar", code: 6, userInfo: [NSLocalizedDescriptionKey: L("Ошибка проверки архива: %@", reason)])
+        if let reason = validate(data) {
+            var message = L("Ошибка проверки архива: %@", reason)
+            if batteryOn, let compact = StatusBarArchive.data(from: copy, compactBattery: true) {
+                if validate(compact) == nil { return compact }
+                if separatePercent {
+                    copy.separatePercent = false
+                    if let standard = StatusBarArchive.data(from: copy), validate(standard) == nil {
+                        message = L("iOS отклонила отдельную подпись. Отключите «Указать проценты отдельно» и повторите применение.")
+                    }
+                }
+            }
+            throw NSError(domain: "StatusBar", code: 6, userInfo: [NSLocalizedDescriptionKey: message])
         }
         return data
     }

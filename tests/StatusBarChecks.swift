@@ -1,4 +1,5 @@
 import CryptoKit
+import CoreFoundation
 import Foundation
 
 func L(_ key: String, _ args: CVarArg...) -> String {
@@ -9,6 +10,7 @@ func L(_ key: String, _ args: CVarArg...) -> String {
 struct StatusBarChecks {
     static func main() throws {
         try checkArchive()
+        try checkBattery()
         var config = StatusBarConfig()
         precondition((try? config.plist(reset: false)) == nil)
         config.carrier = "bad\nname"
@@ -69,6 +71,30 @@ struct StatusBarChecks {
         config.time = " "
         precondition((try? config.archive()) == nil)
         precondition(StatusBarArchive.validateForSystem(Data()) != nil)
+    }
+
+    static func checkBattery() throws {
+        var config = StatusBarConfig()
+        config.batteryOn = true
+        for level in [0, 1, 50, 100] {
+            config.battery = level
+            for separate in [false, true] {
+                config.separatePercent = separate
+                let full = try config.archive()
+                let record = try entries(full).first { $0["capacity"] != nil }!
+                precondition(record["capacity"] as? Int == level)
+                let flag = record["prominentlyShowsDetailString"] as! NSNumber
+                precondition(CFGetTypeID(flag) != CFBooleanGetTypeID())
+                precondition(flag.intValue == (separate ? 1 : 0))
+                let compact = try config.archive { candidate in
+                    candidate == full ? "SystemStatus rejected archive" : StatusBarArchive.validateForSystem(candidate)
+                }
+                let minimal = try entries(compact).first { $0["capacity"] != nil }!
+                precondition(minimal["capacity"] as? Int == level && minimal["state"] == nil)
+                precondition((minimal["detailString"] != nil) == separate)
+                precondition((try? config.archive { _ in "rejected" }) == nil)
+            }
+        }
     }
 
     static func entries(_ data: Data) throws -> [[String: Any]] {

@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 struct StatusBarCustomizationView: View {
     let engine: ExploitEngine?
@@ -9,6 +10,7 @@ struct StatusBarCustomizationView: View {
     @State private var resetting = false
     @State private var message = ""
     @State private var failed = false
+    @State private var showCheck = false
     @AppStorage("statusBar.lastArchiveConfig") private var saved = Data()
 
     private var modern: Bool { StatusBarConfig.usesArchive }
@@ -102,6 +104,26 @@ struct StatusBarCustomizationView: View {
                 percentage(L("Заполнение"), value: $config.battery)
                 Toggle(L("Указать проценты отдельно"), isOn: $config.separatePercent)
                 if config.separatePercent { percentage(L("Подпись"), value: $config.percent) }
+                Button(L("Проверить батарею без записи")) {
+                    var battery = StatusBarConfig()
+                    battery.batteryOn = true
+                    battery.battery = config.battery
+                    battery.percent = config.percent
+                    battery.separatePercent = config.separatePercent
+                    do {
+                        _ = try battery.archive()
+                        failed = false
+                        message = L("Проверка батареи пройдена. Файл не изменён.")
+                    } catch {
+                        failed = true
+                        message = error.localizedDescription
+                    }
+                    showCheck = true
+                }
+                .alert(L("Проверка батареи"), isPresented: $showCheck) {
+                    Button(L("Скопировать")) { UIPasteboard.general.string = message }
+                    Button("OK", role: .cancel) {}
+                } message: { Text(message) }
             }
         } header: {
             Text(L("Батарея"))
@@ -138,7 +160,10 @@ struct StatusBarCustomizationView: View {
         }
         .disabled(StatusBarConfig.needsFindMyConfirmation && !confirmed)
         Section {
-            if !message.isEmpty { Text(message).foregroundColor(failed ? .red : .primary) }
+            if !message.isEmpty {
+                Text(message).foregroundColor(failed ? .red : .primary)
+                    .fixedSize(horizontal: false, vertical: true).textSelection(.enabled)
+            }
             Button("Respring") { mgr.respring() }
         }
     }

@@ -92,7 +92,7 @@ nonisolated enum StatusBarArchive {
     }
 
     /// Builds the binary archive from a full `StatusBarConfig`.
-    static func data(from config: StatusBarConfig) -> Data? {
+    static func data(from config: StatusBarConfig, compactBattery: Bool = false) -> Data? {
         var objects: [BPValue] = [.string("$null")]
         func add(_ value: BPValue) -> Int {
             objects.append(value)
@@ -164,15 +164,20 @@ nonisolated enum StatusBarArchive {
         func addBattery(_ percent: Int) -> Int {
             let clamped = max(0, min(100, percent))
             let detail = config.separatePercent ? add(.string("\(max(0, min(100, config.percent)))%")) : 0
-            let pairs: [(String, BPValue)] = [
-                ("capacity", .int(clamped)),
-                ("detailString", .uid(detail)),
-                ("enabled", .bool(true)),
-                ("prominentlyShowsDetailString", .bool(config.separatePercent)),
-                ("saverModeActive", .int(0)),
-                ("state", .int(0)),
-                ("$class", classUID("STStatusBarDataBatteryEntry", batteryChain)),
-            ]
+            var pairs: [(String, BPValue)] = [("capacity", .int(clamped))]
+            if !compactBattery || config.separatePercent {
+                pairs.append(("detailString", .uid(detail)))
+            }
+            pairs.append(("enabled", .bool(true)))
+            // Match the reference archive's integer flag, distinct from a binary plist boolean.
+            if !compactBattery || config.separatePercent {
+                pairs.append(("prominentlyShowsDetailString", .int(config.separatePercent ? 1 : 0)))
+            }
+            if !compactBattery {
+                pairs.append(("saverModeActive", .int(0)))
+                pairs.append(("state", .int(0)))
+            }
+            pairs.append(("$class", classUID("STStatusBarDataBatteryEntry", batteryChain)))
             return add(.dict(pairs))
         }
 
@@ -386,7 +391,10 @@ nonisolated enum StatusBarArchive {
             let rec = decoder.decodeObject(of: LiveSystemStatusRecord.self, forKey: NSKeyedArchiveRootObjectKey)
             decoder.finishDecoding()
             if let err = decoder.error {
-                return "SystemStatus rejected archive: \(err.localizedDescription)"
+                let error = err as NSError
+                let reason = error.userInfo[NSDebugDescriptionErrorKey] as? String
+                    ?? error.localizedFailureReason ?? error.localizedDescription
+                return "SystemStatus rejected archive (\(error.domain) \(error.code)): \(reason)"
             }
             guard let stObj = rec?.statusBarData as? NSObject else {
                 return "SystemStatus decoded nil STStatusBarData"
