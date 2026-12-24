@@ -362,6 +362,17 @@ struct ContentView: View {
                         walletCardSection
                     }
 
+                    Section {
+                        NavigationLink { StatusBarCustomizationView() } label: {
+                            ActionRowLabel(
+                                title: L("Настройка строки состояния"),
+                                subtitle: L("Операторы SIM, уровень сигнала и значки"),
+                                systemImage: "cellularbars",
+                                tint: .blue
+                            )
+                        }
+                    }
+
                     walletPhotoSection
 
                     dataCenterSection

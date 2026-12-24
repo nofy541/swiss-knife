@@ -10,13 +10,22 @@ permissions:
 
 jobs:
   build:
-    runs-on: macos-15-intel
+    runs-on: macos-26-intel
     timeout-minutes: 45
     steps:
       - name: Checkout
         uses: actions/checkout@v7
         with:
           persist-credentials: false
+
+      - name: Check status bar payload and backup
+        run: |
+          set -euo pipefail
+          xcrun swiftc \
+            "Swiss Knife/Features/StatusBar/StatusBarConfig.swift" \
+            "Swiss Knife/Exploits/SparseRestore/SparseRestoreBackup.swift" \
+            tests/StatusBarChecks.swift -o "$RUNNER_TEMP/statusbar-checks"
+          "$RUNNER_TEMP/statusbar-checks"
 
       - name: Check wallpaper download storage
         run: |
