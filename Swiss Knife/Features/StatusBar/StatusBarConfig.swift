@@ -51,8 +51,10 @@ nonisolated struct StatusBarConfig: Sendable, Codable {
         guard let data = StatusBarArchive.data(from: copy) else { throw CocoaError(.fileWriteUnknown) }
         if let reason = validate(data) {
             var message = L("Ошибка проверки архива: %@", reason)
-            if batteryOn, let compact = StatusBarArchive.data(from: copy, compactBattery: true) {
-                if validate(compact) == nil { return compact }
+            if batteryOn, let compact = StatusBarArchive.data(from: copy, batteryFormat: .compact) {
+                try Task.checkCancellation()
+                guard let compactError = validate(compact) else { return compact }
+                if compactError != reason { message += "\n" + L("Только заполнение: %@", compactError) }
                 if separatePercent {
                     copy.separatePercent = false
                     if let standard = StatusBarArchive.data(from: copy), validate(standard) == nil {
@@ -63,6 +65,39 @@ nonisolated struct StatusBarConfig: Sendable, Codable {
             throw NSError(domain: "StatusBar", code: 6, userInfo: [NSLocalizedDescriptionKey: message])
         }
         return data
+    }
+
+    // Compare identical battery levels without writing any trial payload to disk.
+    func batteryReport(validate: (Data) -> String? = StatusBarArchive.validateForSystem) throws -> String {
+        var isolated = Self()
+        isolated.batteryOn = true
+        isolated.battery = battery
+        func check(_ format: StatusBarArchive.BatteryFormat) throws -> String? {
+            try Task.checkCancellation()
+            guard let data = StatusBarArchive.data(from: isolated, batteryFormat: format) else {
+                throw CocoaError(.fileWriteUnknown)
+            }
+            return validate(data)
+        }
+        let standard = try check(.standard)
+        let compact = try check(.compact)
+        let previous = try check(.previousBoolean)
+        var lines = ["iOS \(ProcessInfo.processInfo.operatingSystemVersionString) · \(battery)%",
+                     L("Заполнение: %@", standard ?? "OK"),
+                     L("Минимальная запись: %@", compact ?? "OK"),
+                     L("Предыдущий формат: %@", previous ?? "OK")]
+        if standard == nil && previous != nil {
+            lines.append(L("Причина отказа — логический тип флага подписи. Новый числовой флаг принят."))
+        } else if standard != nil && compact == nil {
+            lines.append(L("iOS отклоняет дополнительные поля. При применении будет использована минимальная запись."))
+        }
+        if separatePercent {
+            isolated.separatePercent = true
+            isolated.percent = percent
+            let detail = try check(.standard)
+            lines.append(L("Отдельная подпись: %@", detail ?? "OK"))
+        }
+        return lines.joined(separator: "\n")
     }
 
     static var supportsLocalRestore: Bool {

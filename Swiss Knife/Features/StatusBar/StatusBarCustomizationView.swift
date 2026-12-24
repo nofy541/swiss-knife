@@ -11,6 +11,9 @@ struct StatusBarCustomizationView: View {
     @State private var message = ""
     @State private var failed = false
     @State private var showCheck = false
+    @State private var activeID: UUID?
+    @State private var stage = ""
+    @State private var worker: Task<String, Error>?
     @AppStorage("statusBar.lastArchiveConfig") private var saved = Data()
 
     private var modern: Bool { StatusBarConfig.usesArchive }
@@ -52,6 +55,17 @@ struct StatusBarCustomizationView: View {
             }
         }
         .disabled(busy)
+        .overlay {
+            if activeID != nil {
+                VStack(spacing: 14) {
+                    ProgressView()
+                    Text(stage).font(.headline)
+                    Button(L("Прекратить ожидание")) { stopWaiting() }
+                }
+                .padding(24)
+                .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 18))
+            }
+        }
         .navigationBarBackButtonHidden(busy)
         .navigationTitle(L("Строка состояния"))
         .confirmationDialog(L("Сбросить все настройки строки состояния?"), isPresented: $resetting, titleVisibility: .visible) {
@@ -105,20 +119,7 @@ struct StatusBarCustomizationView: View {
                 Toggle(L("Указать проценты отдельно"), isOn: $config.separatePercent)
                 if config.separatePercent { percentage(L("Подпись"), value: $config.percent) }
                 Button(L("Проверить батарею без записи")) {
-                    var battery = StatusBarConfig()
-                    battery.batteryOn = true
-                    battery.battery = config.battery
-                    battery.percent = config.percent
-                    battery.separatePercent = config.separatePercent
-                    do {
-                        _ = try battery.archive()
-                        failed = false
-                        message = L("Проверка батареи пройдена. Файл не изменён.")
-                    } catch {
-                        failed = true
-                        message = error.localizedDescription
-                    }
-                    showCheck = true
+                    submit(.checkBattery)
                 }
                 .alert(L("Проверка батареи"), isPresented: $showCheck) {
                     Button(L("Скопировать")) { UIPasteboard.general.string = message }
@@ -149,9 +150,18 @@ struct StatusBarCustomizationView: View {
             if StatusBarConfig.needsFindMyConfirmation {
                 Toggle(L("Я временно отключил «Локатор»"), isOn: $confirmed)
             }
-            if busy { ProgressView() }
+            if busy && !modern { ProgressView() }
             Button(L("Применить")) { submit(.apply) }
-            if modern { Button(L("Проверить архив на устройстве")) { submit(.inspect) } }
+            if modern {
+                Button(L("Проверить архив на устройстве")) { submit(.inspect) }
+                if let last = try? JSONDecoder().decode(StatusBarConfig.self, from: saved) {
+                    Button(L("Загрузить последние записанные настройки")) {
+                        config = last
+                        failed = false
+                        message = L("Настройки загружены в редактор. Для записи нажмите «Применить».")
+                    }
+                }
+            }
             Button(L("Сбросить настройки строки состояния"), role: .destructive) { resetting = true }
         } footer: {
             Text(L(modern
@@ -168,25 +178,68 @@ struct StatusBarCustomizationView: View {
         }
     }
 
+    private func stopWaiting() {
+        guard activeID != nil else { return }
+        activeID = nil
+        worker?.cancel()
+        worker = nil
+        busy = false
+        failed = true
+        message = L("Ожидание остановлено на этапе «%@». Если запись уже началась, проверьте архив перед повторным применением.", stage)
+    }
+
     private func submit(_ operation: StatusBarStore.Operation) {
+        guard !busy else { return }
         busy = true
         failed = false
         message = ""
         let snapshot = config
         let selected = engine
+        if modern {
+            let id = UUID()
+            activeID = id
+            stage = L("Подготовка")
+            let job = Task.detached(priority: .userInitiated) {
+                try StatusBarStore.run(operation, config: snapshot, engine: selected) { step in
+                    Task { @MainActor in
+                        if activeID == id { stage = step }
+                    }
+                }
+            }
+            worker = job
+            let timer = Task { @MainActor in
+                try await Task.sleep(nanoseconds: 20_000_000_000)
+                if activeID == id { stopWaiting() }
+            }
+            Task { @MainActor in
+                let result = await job.result
+                timer.cancel()
+                guard activeID == id else { return }
+                activeID = nil
+                worker = nil
+                busy = false
+                do {
+                    message = try result.get()
+                    if operation == .apply {
+                        saved = try JSONEncoder().encode(snapshot)
+                        config = snapshot
+                    } else if operation == .reset {
+                        saved = Data()
+                        config = StatusBarConfig()
+                    }
+                } catch {
+                    failed = true
+                    message = error.localizedDescription
+                }
+                if operation == .checkBattery { showCheck = true }
+            }
+            return
+        }
         Task { @MainActor in
             defer { busy = false; confirmed = false }
             do {
-                if modern {
-                    message = try await Task.detached(priority: .userInitiated) {
-                        try StatusBarStore.run(operation, config: snapshot, engine: selected)
-                    }.value
-                    if operation == .apply { saved = try JSONEncoder().encode(snapshot) }
-                    if operation == .reset { saved = Data() }
-                } else {
-                    try await SparseRestoreEngine.restoreStatusBar(snapshot, reset: operation == .reset)
-                    message = L("Передача завершена. Выполните Respring и проверьте результат.")
-                }
+                try await SparseRestoreEngine.restoreStatusBar(snapshot, reset: operation == .reset)
+                message = L("Передача завершена. Выполните Respring и проверьте результат.")
                 if operation == .reset { config = StatusBarConfig() }
             } catch {
                 failed = true

@@ -11,6 +11,7 @@ struct StatusBarChecks {
     static func main() throws {
         try checkArchive()
         try checkBattery()
+        try checkRetry()
         var config = StatusBarConfig()
         precondition((try? config.plist(reset: false)) == nil)
         config.carrier = "bad\nname"
@@ -95,6 +96,28 @@ struct StatusBarChecks {
                 precondition((try? config.archive { _ in "rejected" }) == nil)
             }
         }
+    }
+
+    static func checkRetry() throws {
+        var config = StatusBarConfig()
+        config.batteryOn = true
+        let legacy = StatusBarArchive.data(from: config, batteryFormat: .previousBoolean)!
+        let report = try config.batteryReport { data in
+            data == legacy ? "legacy rejected" : StatusBarArchive.validateForSystem(data)
+        }
+        precondition(report.contains("legacy rejected"))
+        precondition((try? config.archive { _ in "rejected" }) == nil)
+        config.batteryOn = false
+        config.carrier = "Федерал"
+        let retried = try config.archive()
+        precondition(StatusBarArchive.carrierNames(from: retried)?.primary == config.carrier)
+        let records = try entries(retried)
+        precondition(!records.contains { $0["mainBatteryEntry"] != nil })
+        let invalid = StatusBarConfig()
+        // A failed operation must release the lock even before file access.
+        precondition((try? StatusBarStore.run(.apply, config: invalid, engine: nil) { _ in }) == nil)
+        let next = try StatusBarStore.run(.checkBattery, config: config, engine: nil) { _ in }
+        precondition(next.contains("OK"))
     }
 
     static func entries(_ data: Data) throws -> [[String: Any]] {

@@ -25,6 +25,8 @@ jobs:
             "Swiss Knife/Features/StatusBar/StatusBarConfig.swift" \
             "Swiss Knife/Features/StatusBar/StatusBarArchive.swift" \
             "Swiss Knife/Features/StatusBar/StatusBarBinaryPlist.swift" \
+            "Swiss Knife/Features/StatusBar/StatusBarStore.swift" \
+            tests/StatusBarTestStorage.swift \
             "Swiss Knife/Exploits/SparseRestore/SparseRestoreBackup.swift" \
             tests/StatusBarChecks.swift -o "$RUNNER_TEMP/statusbar-checks"
           "$RUNNER_TEMP/statusbar-checks"

@@ -92,7 +92,9 @@ nonisolated enum StatusBarArchive {
     }
 
     /// Builds the binary archive from a full `StatusBarConfig`.
-    static func data(from config: StatusBarConfig, compactBattery: Bool = false) -> Data? {
+    enum BatteryFormat { case standard, compact, previousBoolean }
+
+    static func data(from config: StatusBarConfig, batteryFormat: BatteryFormat = .standard) -> Data? {
         var objects: [BPValue] = [.string("$null")]
         func add(_ value: BPValue) -> Int {
             objects.append(value)
@@ -162,6 +164,7 @@ nonisolated enum StatusBarArchive {
         }
 
         func addBattery(_ percent: Int) -> Int {
+            let compactBattery = batteryFormat == .compact
             let clamped = max(0, min(100, percent))
             let detail = config.separatePercent ? add(.string("\(max(0, min(100, config.percent)))%")) : 0
             var pairs: [(String, BPValue)] = [("capacity", .int(clamped))]
@@ -171,7 +174,9 @@ nonisolated enum StatusBarArchive {
             pairs.append(("enabled", .bool(true)))
             // Match the reference archive's integer flag, distinct from a binary plist boolean.
             if !compactBattery || config.separatePercent {
-                pairs.append(("prominentlyShowsDetailString", .int(config.separatePercent ? 1 : 0)))
+                let flag: BPValue = batteryFormat == .previousBoolean
+                    ? .bool(config.separatePercent) : .int(config.separatePercent ? 1 : 0)
+                pairs.append(("prominentlyShowsDetailString", flag))
             }
             if !compactBattery {
                 pairs.append(("saverModeActive", .int(0)))
@@ -380,8 +385,8 @@ nonisolated enum StatusBarArchive {
             return "projection unarchive check failed"
         }
         #if os(iOS)
-        _ = dlopen("/System/Library/PrivateFrameworks/SystemStatus.framework/SystemStatus", RTLD_LAZY)
-        if NSClassFromString("STStatusBarData") != nil {
+        guard systemStatusAvailable else { return "SystemStatus unavailable" }
+        do {
             guard let decoder = try? NSKeyedUnarchiver(forReadingFrom: data) else {
                 return "NSKeyedUnarchiver init failed"
             }
@@ -558,6 +563,11 @@ nonisolated enum StatusBarArchive {
     }
 
     #if os(iOS)
+    private static let systemStatusAvailable: Bool = {
+        _ = dlopen("/System/Library/PrivateFrameworks/SystemStatus.framework/SystemStatus", RTLD_LAZY)
+        return NSClassFromString("STStatusBarData") != nil
+    }()
+
     @objc(SKStatusBarLiveRecord)
     private final class LiveSystemStatusRecord: NSObject, NSSecureCoding {
         static var supportsSecureCoding: Bool { true }
