@@ -1,6 +1,6 @@
 import Foundation
 
-nonisolated struct StatusBarConfig: Sendable {
+nonisolated struct StatusBarConfig: Sendable, Codable {
     var carrier = "", secondaryCarrier = ""
     var numericWifi = false, numericCellular = false
     var hidden = Set<String>()
@@ -11,21 +11,49 @@ nonisolated struct StatusBarConfig: Sendable {
         ("AirplaneMode", "Авиарежим"), ("DoNotDisturb", "Не беспокоить")
     ]
 
-    // Additional fields used by the existing iOS 27 archive encoder.
+    static let archiveIcons = icons.filter { $0.0 != "AirplaneMode" } + [("RingerSilence", "Беззвучный режим")]
+    static var usesArchive: Bool { ProcessInfo.processInfo.operatingSystemVersion.majorVersion >= 27 }
     var carrierOn: Bool { !carrier.isEmpty }
     var secondaryCarrierOn: Bool { !secondaryCarrier.isEmpty }
     var carrierBadgeOn = false, secondaryCarrierBadgeOn = false
-    var carrierBadge = "", secondaryCarrierBadge = "", cellularType = 10
+    var carrierBadge = "", secondaryCarrierBadge = ""
+    var show5G = false
+    var cellularType: Int { show5G ? 10 : 0 }
     var gsmOn = false, secondaryGsmOn = false, wifiOn = false
     var gsmBars = 4, secondaryGsmBars = 4, wifiBars = 3
-    var timeOn = false, time = "", batteryOn = false, battery = 100
-    var hideRingerSilence = false
+    var timeOn = false, time = "9:41", batteryOn = false, battery = 100
+    var separatePercent = false, percent = 100
+    var hideRingerSilence: Bool { hidden.contains("RingerSilence") }
     var hideVPN: Bool { hidden.contains("VPN") }
     var hideLocation: Bool { hidden.contains("Location") }
     var hideAlarm: Bool { hidden.contains("Alarm") }
     var hideBluetooth: Bool { hidden.contains("Bluetooth") }
     var hideRotationLock: Bool { hidden.contains("RotationLock") }
     var hideQuietMode: Bool { hidden.contains("DoNotDisturb") }
+
+    func archive() throws -> Data {
+        var copy = self
+        copy.carrier = carrier.trimmingCharacters(in: .whitespacesAndNewlines)
+        copy.secondaryCarrier = secondaryCarrier.trimmingCharacters(in: .whitespacesAndNewlines)
+        copy.time = time.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !timeOn || !copy.time.isEmpty else {
+            throw NSError(domain: "StatusBar", code: 3, userInfo: [NSLocalizedDescriptionKey: L("Введите время.")])
+        }
+        guard [copy.carrier, copy.secondaryCarrier, timeOn ? copy.time : ""].allSatisfy({
+            $0.count <= 64 && $0.rangeOfCharacter(from: .newlines) == nil && !$0.contains("\0")
+        }) else {
+            throw NSError(domain: "StatusBar", code: 4, userInfo: [NSLocalizedDescriptionKey: L("Введите не более 64 символов в одну строку.")])
+        }
+        guard copy.carrierOn || copy.secondaryCarrierOn || show5G || timeOn || batteryOn ||
+                gsmOn || wifiOn || Self.archiveIcons.contains(where: { hidden.contains($0.0) }) else {
+            throw NSError(domain: "StatusBar", code: 5, userInfo: [NSLocalizedDescriptionKey: L("Выберите настройки или используйте сброс.")])
+        }
+        guard let data = StatusBarArchive.data(from: copy) else { throw CocoaError(.fileWriteUnknown) }
+        if let reason = StatusBarArchive.validateForSystem(data) {
+            throw NSError(domain: "StatusBar", code: 6, userInfo: [NSLocalizedDescriptionKey: L("Ошибка проверки архива: %@", reason)])
+        }
+        return data
+    }
 
     static var supportsLocalRestore: Bool {
         if #available(iOS 18.2, *) { return false }

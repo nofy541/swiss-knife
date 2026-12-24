@@ -1,5 +1,9 @@
 # Third-Party Notices
 
+The iOS 27 status bar archive encoder and binary property list writer are adapted from
+[Facet](https://github.com/huami1314/Facet), copyright huamidev and Facet contributors,
+under [GPL-3.0-only](https://www.gnu.org/licenses/gpl-3.0.html).
+
 Swiss Knife is licensed under the **GNU Affero General Public License v3.0** (see [`LICENSE`](LICENSE)).
 
 It builds on open-source research, exploit primitives, libraries and content from the iOS community. The complete attribution list is available in:

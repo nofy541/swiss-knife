@@ -363,10 +363,10 @@ struct ContentView: View {
                     }
 
                     Section {
-                        NavigationLink { StatusBarCustomizationView() } label: {
+                        NavigationLink { StatusBarCustomizationView(engine: selectedExploit) } label: {
                             ActionRowLabel(
                                 title: L("Настройка строки состояния"),
-                                subtitle: L("Операторы SIM, уровень сигнала и значки"),
+                                subtitle: L(StatusBarConfig.usesArchive ? "Операторы, 5G, часы, батарея и значки" : "Операторы SIM, уровень сигнала и значки"),
                                 systemImage: "cellularbars",
                                 tint: .blue
                             )
