@@ -29,6 +29,8 @@ struct TendiesEditorView: View {
     @State private var showNewConfirmation = false
     @State private var activeSheet: TendiesEditorSheet?
     @State private var message: TendiesEditorMessage?
+    @State private var previewInterface = true
+    @State private var fullPreview = false
 
     init(canInstall: Bool, onInstall: @escaping (URL) -> Void) {
         self.canInstall = canInstall
@@ -88,6 +90,9 @@ struct TendiesEditorView: View {
             case .share:
                 if let url = model.generatedURL { TendiesShareSheet(url: url) }
             }
+        }
+        .sheet(isPresented: $fullPreview) {
+            TendiesFullPreview(model: model, screen: $model.selectedScreen, showInterface: previewInterface)
         }
         .alert(L("Новый проект?"), isPresented: $showNewConfirmation) {
             Button(L("Отмена"), role: .cancel) {}
@@ -164,7 +169,9 @@ struct TendiesEditorView: View {
                 image: model.currentSource?.preview,
                 layer: model.currentLayer,
                 background: model.document.background,
+                gradient: model.document.gradient,
                 screen: model.selectedScreen,
+                showInterface: previewInterface,
                 isInteractionDisabled: model.isImporting || model.isExporting,
                 onGestureStart: { model.beginGesture() },
                 onGestureEnd: { model.endGesture() },
@@ -175,7 +182,25 @@ struct TendiesEditorView: View {
                 onReset: { model.resetCurrentLayer() }
             )
             .frame(maxWidth: .infinity)
-            .listRowInsets(EdgeInsets(top: 12, leading: 16, bottom: 12, trailing: 16))
+            .listRowInsets(EdgeInsets(top: 12, leading: 16, bottom: 8, trailing: 16))
+
+            HStack(spacing: 12) {
+                Toggle(isOn: $previewInterface) {
+                    Label(L("Элементы iOS"), systemImage: "iphone")
+                        .font(.subheadline)
+                }
+                .toggleStyle(.switch)
+                .disabled(model.isImporting || model.isExporting)
+
+                Button { fullPreview = true } label: {
+                    Label(L("Во весь экран"), systemImage: "arrow.up.left.and.arrow.down.right")
+                        .font(.subheadline)
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+                .disabled(model.isImporting || model.isExporting)
+            }
+            .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 8, trailing: 16))
 
             Button { activeSheet = .photo } label: {
                 Label(
@@ -239,6 +264,15 @@ struct TendiesEditorView: View {
             }
             .pickerStyle(.segmented)
 
+            HStack(spacing: 6) {
+                quickAction(L("Центр"), systemImage: "scope") { model.centerCurrentLayer() }
+                quickAction("−90°", systemImage: "rotate.left") { model.rotateCurrentLayer(by: -90) }
+                quickAction("+90°", systemImage: "rotate.right") { model.rotateCurrentLayer(by: 90) }
+                quickAction(L("Отразить"), systemImage: "arrow.left.and.right", active: model.currentLayer.mirrored ?? false) {
+                    model.toggleMirror()
+                }
+            }
+
             sliderRow(
                 title: L("Масштаб"),
                 valueText: "\(Int((model.currentLayer.scale * 100).rounded()))%",
@@ -283,7 +317,34 @@ struct TendiesEditorView: View {
 
     private var appearanceSection: some View {
         Section {
-            ColorPicker(L("Цвет фона"), selection: Binding(
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 10) {
+                    ForEach(TendiesBackgroundPreset.all) { preset in
+                        Button {
+                            model.applyBackgroundPreset(preset)
+                        } label: {
+                            VStack(spacing: 4) {
+                                presetSwatch(preset)
+                                    .frame(width: 42, height: 58)
+                                    .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                                    .overlay(
+                                        RoundedRectangle(cornerRadius: 10, style: .continuous)
+                                            .strokeBorder(Color.primary.opacity(0.12), lineWidth: 1)
+                                    )
+                                Text(preset.name)
+                                    .font(.caption2)
+                                    .foregroundStyle(.secondary)
+                                    .lineLimit(1)
+                            }
+                        }
+                        .buttonStyle(.plain)
+                        .disabled(model.isExporting)
+                    }
+                }
+                .padding(.vertical, 2)
+            }
+
+            ColorPicker(model.document.gradient == nil ? L("Цвет фона") : L("Первый цвет"), selection: Binding(
                 get: { Color(model.document.background.uiColor) },
                 set: { color in
                     var red: CGFloat = 0, green: CGFloat = 0, blue: CGFloat = 0, alpha: CGFloat = 0
@@ -292,6 +353,47 @@ struct TendiesEditorView: View {
                     model.generatedURL = nil
                 }
             ), supportsOpacity: false)
+
+            Toggle(isOn: Binding(
+                get: { model.document.gradient != nil },
+                set: { enabled in
+                    model.performChange { document in
+                        if enabled {
+                            let fallback = TendiesRGBColor(
+                                red: min(1, document.background.red + 0.28),
+                                green: min(1, document.background.green + 0.22),
+                                blue: min(1, document.background.blue + 0.32)
+                            )
+                            document.gradient = TendiesGradient(end: fallback, angle: 135)
+                        } else {
+                            document.gradient = nil
+                        }
+                    }
+                }
+            )) {
+                Label(L("Градиентный фон"), systemImage: "circle.lefthalf.filled")
+            }
+            .disabled(model.isExporting)
+
+            if let gradient = model.document.gradient {
+                ColorPicker(L("Второй цвет"), selection: Binding(
+                    get: { Color(gradient.end.uiColor) },
+                    set: { color in
+                        var red: CGFloat = 0, green: CGFloat = 0, blue: CGFloat = 0, alpha: CGFloat = 0
+                        guard UIColor(color).getRed(&red, green: &green, blue: &blue, alpha: &alpha) else { return }
+                        model.updateGradient {
+                            $0.end = TendiesRGBColor(red: Double(red), green: Double(green), blue: Double(blue))
+                        }
+                    }
+                ), supportsOpacity: false)
+
+                sliderRow(
+                    title: L("Угол градиента"),
+                    valueText: "\(Int(gradient.angle.rounded()))°",
+                    value: gradient.angle,
+                    range: 0...360
+                ) { value in model.updateGradient { $0.angle = value } }
+            }
 
             sliderRow(
                 title: L("Яркость"),
@@ -309,9 +411,36 @@ struct TendiesEditorView: View {
         } header: {
             Text(L("Внешний вид"))
         } footer: {
-            Text(L("Фон виден в режиме «По размеру» и при повороте. Яркость и размытие применяются к каждому экрану отдельно."))
+            Text(L("Пресеты меняют фон и градиент целиком. Фон виден в режиме «По размеру» и при повороте. Яркость и размытие применяются к каждому экрану отдельно."))
         }
         .disabled(model.isExporting || model.isImporting)
+    }
+
+    private func quickAction(_ title: String, systemImage: String, active: Bool = false, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Label(title, systemImage: systemImage)
+                .font(.caption.weight(.medium))
+                .lineLimit(1)
+                .minimumScaleFactor(0.75)
+                .frame(maxWidth: .infinity)
+        }
+        .buttonStyle(.bordered)
+        .tint(active ? Color.accentColor : Color.secondary)
+        .controlSize(.small)
+        .disabled(model.isExporting)
+    }
+
+    @ViewBuilder private func presetSwatch(_ preset: TendiesBackgroundPreset) -> some View {
+        if let gradient = preset.gradient {
+            let points = TendiesGradient.unitPoints(angle: gradient.angle)
+            LinearGradient(
+                colors: [Color(preset.start.uiColor), Color(gradient.end.uiColor)],
+                startPoint: UnitPoint(x: points.start.x, y: points.start.y),
+                endPoint: UnitPoint(x: points.end.x, y: points.end.y)
+            )
+        } else {
+            Color(preset.start.uiColor)
+        }
     }
 
     private var exportSection: some View {

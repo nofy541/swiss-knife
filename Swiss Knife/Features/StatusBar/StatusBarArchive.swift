@@ -332,6 +332,96 @@ nonisolated enum StatusBarArchive {
         return (bar.primary?.badge, bar.secondary?.badge)
     }
 
+    /// Reconstructs editor settings from an archive already stored on the device.
+    /// Fields that are absent in the archive are left disabled so re-applying does
+    /// not add overrides the user never requested.
+    static func config(from data: Data) -> StatusBarConfig? {
+        guard let bar = decodeDetailBar(from: data) else { return nil }
+        var config = StatusBarConfig()
+        if let primary = bar.primary {
+            config.carrier = primary.name ?? ""
+            config.carrierBadge = primary.badge ?? ""
+            config.carrierBadgeOn = !(primary.badge ?? "").isEmpty
+            config.gsmOn = (primary.bars ?? 0) > 0
+            config.gsmBars = max(0, min(4, primary.bars ?? 4))
+            config.show5G = primary.type == 10
+        }
+        if let secondary = bar.secondary {
+            config.secondaryCarrier = secondary.name ?? ""
+            config.secondaryCarrierBadge = secondary.badge ?? ""
+            config.secondaryCarrierBadgeOn = !(secondary.badge ?? "").isEmpty
+            config.secondaryGsmOn = (secondary.bars ?? 0) > 0
+            config.secondaryGsmBars = max(0, min(4, secondary.bars ?? 4))
+            if secondary.type == 10 { config.show5G = true }
+        }
+        if let time = bar.time?.string ?? bar.shortTime?.string, !time.isEmpty {
+            config.timeOn = true
+            config.time = time
+        }
+        if let battery = bar.battery {
+            config.batteryOn = true
+            config.battery = max(0, min(100, battery.capacity ?? 0))
+            let detail = battery.detail ?? ""
+            config.separatePercent = !detail.isEmpty
+            if let value = Int(detail.filter { $0.isNumber }.prefix(3)) {
+                config.percent = max(0, min(100, value))
+            } else {
+                config.percent = config.battery
+            }
+        }
+        if let wifi = bar.wifi {
+            config.wifiOn = true
+            config.wifiBars = max(0, min(3, wifi.bars ?? 3))
+        }
+        let flags: [(String, BaseEntry?)] = [
+            ("VPN", bar.vpn), ("Location", bar.location), ("Alarm", bar.alarm),
+            ("Bluetooth", bar.bluetooth), ("RotationLock", bar.rotationLock),
+            ("DoNotDisturb", bar.quietMode), ("RingerSilence", bar.ringerSilence),
+        ]
+        for flag in flags where flag.1?.enabled == false {
+            config.hidden.insert(flag.0)
+        }
+        return config
+    }
+
+    /// Human-readable description of the fields actually present in the archive.
+    static func detailedSummary(from data: Data) -> String? {
+        guard let bar = decodeDetailBar(from: data) else { return nil }
+        let missing = L("нет данных")
+        func cellular(_ entry: Cellular?) -> String {
+            guard let entry else { return missing }
+            var parts: [String] = []
+            if let name = entry.name, !name.isEmpty { parts.append(L("имя «%@»", name)) }
+            if let badge = entry.badge, !badge.isEmpty { parts.append(L("бейдж «%@»", badge)) }
+            if let bars = entry.bars { parts.append(L("делений %@", String(bars))) }
+            if let type = entry.type, type != 0 {
+                parts.append(type == 10 ? "5G" : L("тип %@", String(type)))
+            }
+            return parts.isEmpty ? L("запись есть") : parts.joined(separator: ", ")
+        }
+        var lines = [
+            L("SIM 1: %@", cellular(bar.primary)),
+            L("SIM 2: %@", cellular(bar.secondary)),
+        ]
+        if let time = bar.time?.string ?? bar.shortTime?.string, !time.isEmpty {
+            lines.append(L("Часы: %@", time))
+        }
+        if let battery = bar.battery {
+            var line = L("Батарея: %@%%", String(battery.capacity ?? 0))
+            if let detail = battery.detail, !detail.isEmpty { line += L(", подпись %@", detail) }
+            lines.append(line)
+        }
+        if let wifi = bar.wifi { lines.append(L("Wi-Fi: %@ / 3", String(wifi.bars ?? 0))) }
+        let flags: [(String, BaseEntry?)] = [
+            ("VPN", bar.vpn), ("Location", bar.location), ("Alarm", bar.alarm),
+            ("Bluetooth", bar.bluetooth), ("RotationLock", bar.rotationLock),
+            ("DoNotDisturb", bar.quietMode), ("RingerSilence", bar.ringerSilence),
+        ]
+        let hidden = flags.compactMap { $0.1?.enabled == false ? $0.0 : nil }
+        if !hidden.isEmpty { lines.append(L("Скрыты значки: %@", hidden.joined(separator: ", "))) }
+        return lines.joined(separator: "\n")
+    }
+
     private static let requiredEntryClasses: [String: String] = [
         "cellularEntry": "STStatusBarDataCellularEntry",
         "secondaryCellularEntry": "STStatusBarDataCellularEntry",
@@ -641,16 +731,165 @@ nonisolated enum StatusBarArchive {
         }
     }
 
+    /// Full projection used only for editor round-tripping and diagnostics.
+    /// Decoding is tolerant: an unknown or mismatched optional entry must not
+    /// hide the fields that did decode, so the final decoder error is ignored.
+    private static func decodeDetailBar(from data: Data) -> DetailBarData? {
+        guard let decoder = try? NSKeyedUnarchiver(forReadingFrom: data) else {
+            return nil
+        }
+        decoder.requiresSecureCoding = true
+        decoder.decodingFailurePolicy = .setErrorAndReturn
+        decoder.setClass(DetailRecord.self, forClassName: "_SBSystemStatusStatusBarOverridesArchiveRecord")
+        decoder.setClass(DetailBarData.self, forClassName: "STStatusBarData")
+        decoder.setClass(Cellular.self, forClassName: "STStatusBarDataCellularEntry")
+        decoder.setClass(StringEntry.self, forClassName: "STStatusBarDataStringEntry")
+        decoder.setClass(BatteryEntry.self, forClassName: "STStatusBarDataBatteryEntry")
+        decoder.setClass(WifiEntry.self, forClassName: "STStatusBarDataWifiEntry")
+        decoder.setClass(BaseEntry.self, forClassName: "STStatusBarDataEntry")
+        decoder.setClass(BaseEntry.self, forClassName: "STStatusBarDataBoolEntry")
+        decoder.setClass(BaseEntry.self, forClassName: "STStatusBarDataBoolImageEntry")
+        decoder.setClass(BaseEntry.self, forClassName: "STStatusBarDataImageEntry")
+        decoder.setClass(BaseEntry.self, forClassName: "STStatusBarDataLabelEntry")
+        decoder.setClass(BaseEntry.self, forClassName: "STStatusBarDataLocationEntry")
+        decoder.setClass(BaseEntry.self, forClassName: "STStatusBarDataQuietModeEntry")
+        decoder.setClass(BaseEntry.self, forClassName: "STStatusBarDataBluetoothEntry")
+        let record = decoder.decodeObject(of: DetailRecord.self, forKey: NSKeyedArchiveRootObjectKey)
+        decoder.finishDecoding()
+        return record?.bar
+    }
+
+    @objc(SKStatusBarDetailRecord)
+    private final class DetailRecord: NSObject, NSSecureCoding {
+        static var supportsSecureCoding: Bool { true }
+
+        let bar: DetailBarData?
+
+        required init?(coder: NSCoder) {
+            bar = coder.decodeObject(of: DetailBarData.self, forKey: "statusBarData")
+        }
+
+        func encode(with coder: NSCoder) {
+            coder.failWithError(CocoaError(.featureUnsupported))
+        }
+    }
+
+    @objc(SKStatusBarDetailData)
+    private final class DetailBarData: NSObject, NSSecureCoding {
+        static var supportsSecureCoding: Bool { true }
+
+        let primary: Cellular?
+        let secondary: Cellular?
+        let time: StringEntry?
+        let shortTime: StringEntry?
+        let battery: BatteryEntry?
+        let wifi: WifiEntry?
+        let vpn: BaseEntry?
+        let location: BaseEntry?
+        let rotationLock: BaseEntry?
+        let alarm: BaseEntry?
+        let ringerSilence: BaseEntry?
+        let quietMode: BaseEntry?
+        let bluetooth: BaseEntry?
+
+        required init?(coder: NSCoder) {
+            primary = coder.decodeObject(of: Cellular.self, forKey: "cellularEntry")
+            secondary = coder.decodeObject(of: Cellular.self, forKey: "secondaryCellularEntry")
+            time = coder.decodeObject(of: StringEntry.self, forKey: "timeEntry")
+            shortTime = coder.decodeObject(of: StringEntry.self, forKey: "shortTimeEntry")
+            battery = coder.decodeObject(of: BatteryEntry.self, forKey: "mainBatteryEntry")
+            wifi = coder.decodeObject(of: WifiEntry.self, forKey: "wifiEntry")
+            vpn = coder.decodeObject(of: BaseEntry.self, forKey: "vpnEntry")
+            location = coder.decodeObject(of: BaseEntry.self, forKey: "locationEntry")
+            rotationLock = coder.decodeObject(of: BaseEntry.self, forKey: "rotationLockEntry")
+            alarm = coder.decodeObject(of: BaseEntry.self, forKey: "alarmEntry")
+            ringerSilence = coder.decodeObject(of: BaseEntry.self, forKey: "ringerSilenceEntry")
+            quietMode = coder.decodeObject(of: BaseEntry.self, forKey: "quietModeEntry")
+            bluetooth = coder.decodeObject(of: BaseEntry.self, forKey: "bluetoothEntry")
+        }
+
+        func encode(with coder: NSCoder) {
+            coder.failWithError(CocoaError(.featureUnsupported))
+        }
+    }
+
     @objc(SKStatusBarCellular)
     private final class Cellular: NSObject, NSSecureCoding {
         static var supportsSecureCoding: Bool { true }
 
         let name: String?
         let badge: String?
+        let bars: Int?
+        let type: Int?
 
         required init?(coder: NSCoder) {
             name = coder.decodeObject(of: NSString.self, forKey: "string") as String?
             badge = coder.decodeObject(of: NSString.self, forKey: "badgeString") as String?
+            // Primitives are stored inline in keyed archives, so use the typed decoders.
+            bars = coder.containsValue(forKey: "displayValue") ? coder.decodeInteger(forKey: "displayValue") : nil
+            type = coder.containsValue(forKey: "type") ? coder.decodeInteger(forKey: "type") : nil
+        }
+
+        func encode(with coder: NSCoder) {
+            coder.failWithError(CocoaError(.featureUnsupported))
+        }
+    }
+
+    @objc(SKStatusBarStringEntry)
+    private final class StringEntry: NSObject, NSSecureCoding {
+        static var supportsSecureCoding: Bool { true }
+
+        let string: String?
+
+        required init?(coder: NSCoder) {
+            string = coder.decodeObject(of: NSString.self, forKey: "stringValue") as String?
+        }
+
+        func encode(with coder: NSCoder) {
+            coder.failWithError(CocoaError(.featureUnsupported))
+        }
+    }
+
+    @objc(SKStatusBarBatteryEntry)
+    private final class BatteryEntry: NSObject, NSSecureCoding {
+        static var supportsSecureCoding: Bool { true }
+
+        let capacity: Int?
+        let detail: String?
+
+        required init?(coder: NSCoder) {
+            capacity = coder.containsValue(forKey: "capacity") ? coder.decodeInteger(forKey: "capacity") : nil
+            detail = coder.decodeObject(of: NSString.self, forKey: "detailString") as String?
+        }
+
+        func encode(with coder: NSCoder) {
+            coder.failWithError(CocoaError(.featureUnsupported))
+        }
+    }
+
+    @objc(SKStatusBarWifiEntry)
+    private final class WifiEntry: NSObject, NSSecureCoding {
+        static var supportsSecureCoding: Bool { true }
+
+        let bars: Int?
+
+        required init?(coder: NSCoder) {
+            bars = coder.containsValue(forKey: "displayValue") ? coder.decodeInteger(forKey: "displayValue") : nil
+        }
+
+        func encode(with coder: NSCoder) {
+            coder.failWithError(CocoaError(.featureUnsupported))
+        }
+    }
+
+    @objc(SKStatusBarBaseEntry)
+    private final class BaseEntry: NSObject, NSSecureCoding {
+        static var supportsSecureCoding: Bool { true }
+
+        let enabled: Bool
+
+        required init?(coder: NSCoder) {
+            enabled = coder.containsValue(forKey: "enabled") ? coder.decodeBool(forKey: "enabled") : true
         }
 
         func encode(with coder: NSCoder) {

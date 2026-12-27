@@ -60,7 +60,8 @@ nonisolated enum StatusBarStore {
                 let comparison = actual == expected
                     ? L("Архив совпадает с выбранными настройками.")
                     : L("Архив отличается от выбранных настроек.")
-                return comparison + "\n" + carrierSummary(actual)
+                let detail = StatusBarArchive.detailedSummary(from: actual).map { "\n" + $0 } ?? ""
+                return comparison + "\n" + carrierSummary(actual) + detail
             }
             if operation == .reset && !exists {
                 return L("Архив строки состояния уже отсутствует.") + "\n" + restartAdvice
@@ -82,6 +83,28 @@ nonisolated enum StatusBarStore {
             try fm.removeItem(at: url)
             guard !fm.fileExists(atPath: access) else { throw CocoaError(.fileWriteUnknown) }
             return L("Архив удалён.") + "\n" + restartAdvice
+        }
+    }
+
+    /// Reads the archive currently stored on the device back into editor settings.
+    static func loadDeviceConfig(engine: ExploitEngine, progress: @Sendable (String) -> Void = { _ in }) throws -> StatusBarConfig {
+        try Task.checkCancellation()
+        progress(L("Чтение архива с устройства"))
+        let path = StatusBarArchive.path
+        return try SystemFileAccess.withAccess(engine: engine, targetPath: path, requireWritable: false) { access in
+            let fm = FileManager.default
+            guard fm.fileExists(atPath: access) else {
+                throw NSError(domain: "StatusBar", code: 9, userInfo: [
+                    NSLocalizedDescriptionKey: L("На устройстве нет архива строки состояния. Нечего загружать.")
+                ])
+            }
+            let data = try Data(contentsOf: URL(fileURLWithPath: access))
+            guard let config = StatusBarArchive.config(from: data) else {
+                throw NSError(domain: "StatusBar", code: 10, userInfo: [
+                    NSLocalizedDescriptionKey: L("Не удалось разобрать архив строки состояния на устройстве.")
+                ])
+            }
+            return config
         }
     }
 

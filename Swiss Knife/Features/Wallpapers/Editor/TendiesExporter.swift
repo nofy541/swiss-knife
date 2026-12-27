@@ -37,7 +37,7 @@ enum TendiesExporter {
 
         progress(0.04, L("Рендеринг экрана блокировки…"))
         let size = await MainActor.run { document.resolution.pixelSize() }
-        let lockImage = try render(data: lockData, layer: document.lock, background: document.background, size: size)
+        let lockImage = try render(data: lockData, layer: document.lock, background: document.background, gradient: document.gradient, size: size)
         try Task.checkCancellation()
         let canReuseLock = homeData == lockData && document.home == document.lock
         progress(0.36, canReuseLock ? L("Экраны совпадают, повторный рендеринг не нужен…") : L("Рендеринг домашнего экрана…"))
@@ -45,7 +45,7 @@ enum TendiesExporter {
         if canReuseLock {
             homeImage = lockImage
         } else {
-            homeImage = try render(data: homeData, layer: document.home, background: document.background, size: size)
+            homeImage = try render(data: homeData, layer: document.home, background: document.background, gradient: document.gradient, size: size)
         }
         try Task.checkCancellation()
 
@@ -192,7 +192,7 @@ enum TendiesExporter {
         return TendiesResolution(rawValue: pixels)
     }
 
-    private static func render(data: Data, layer: TendiesLayer, background: TendiesRGBColor, size: CGSize) throws -> UIImage {
+    private static func render(data: Data, layer: TendiesLayer, background: TendiesRGBColor, gradient: TendiesGradient?, size: CGSize) throws -> UIImage {
         guard let image = UIImage(data: data), image.size.width > 0, image.size.height > 0 else {
             throw TendiesEditorError.unsupportedImage
         }
@@ -204,9 +204,8 @@ enum TendiesExporter {
         let renderer = UIGraphicsImageRenderer(size: target, format: format)
         let rendered = renderer.image { context in
             let rect = CGRect(origin: .zero, size: target)
-            background.uiColor.setFill()
-            context.fill(rect)
             let cg = context.cgContext
+            fillBackground(cg, rect: rect, start: background, gradient: gradient)
             cg.interpolationQuality = .high
             let widthRatio = target.width / image.size.width
             let heightRatio = target.height / image.size.height
@@ -220,6 +219,9 @@ enum TendiesExporter {
             cg.saveGState()
             cg.translateBy(x: center.x, y: center.y)
             cg.rotate(by: -layer.rotation * .pi / 180)
+            if layer.mirrored ?? false {
+                cg.scaleBy(x: -1, y: 1)
+            }
             image.draw(in: CGRect(x: -drawSize.width / 2, y: -drawSize.height / 2, width: drawSize.width, height: drawSize.height))
             cg.restoreGState()
         }
@@ -243,6 +245,27 @@ enum TendiesExporter {
         let context = CIContext(options: [.cacheIntermediates: false])
         guard let cg = context.createCGImage(ci, from: extent) else { throw TendiesEditorError.exportFailed }
         return UIImage(cgImage: cg, scale: 1, orientation: .up)
+    }
+
+    private static func fillBackground(_ cg: CGContext, rect: CGRect, start: TendiesRGBColor, gradient: TendiesGradient?) {
+        guard let gradient,
+              let space = CGColorSpace(name: CGColorSpace.sRGB),
+              let cgGradient = CGGradient(
+                  colorsSpace: space,
+                  colors: [start.uiColor.cgColor, gradient.end.uiColor.cgColor] as CFArray,
+                  locations: [0, 1]
+              ) else {
+            start.uiColor.setFill()
+            cg.fill(rect)
+            return
+        }
+        let unit = TendiesGradient.unitPoints(angle: gradient.angle)
+        let from = CGPoint(x: rect.minX + unit.start.x * rect.width, y: rect.minY + unit.start.y * rect.height)
+        let to = CGPoint(x: rect.minX + unit.end.x * rect.width, y: rect.minY + unit.end.y * rect.height)
+        cg.saveGState()
+        cg.clip(to: rect)
+        cg.drawLinearGradient(cgGradient, start: from, end: to, options: [.drawsBeforeStartLocation, .drawsAfterEndLocation])
+        cg.restoreGState()
     }
 
     private static func writeMetadata(document: TendiesDocument, descriptor: URL, version: URL, contents: URL, wallpaper: URL, bundleName: String) throws {

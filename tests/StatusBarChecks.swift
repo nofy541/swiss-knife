@@ -13,6 +13,7 @@ struct StatusBarChecks {
         try checkBattery()
         try checkRetry()
         try checkCarrierReplacement()
+        try checkDecode()
         var config = StatusBarConfig()
         precondition((try? config.plist(reset: false)) == nil)
         config.carrier = "bad\nname"
@@ -168,6 +169,70 @@ struct StatusBarChecks {
         precondition((try? StatusBarStore.run(.apply, config: invalid, engine: nil) { _ in }) == nil)
         let next = try StatusBarStore.run(.checkBattery, config: config, engine: nil) { _ in }
         precondition(next.contains("OK"))
+    }
+
+    static func checkDecode() throws {
+        var config = StatusBarConfig()
+        config.carrier = "Тест"
+        config.secondaryCarrier = "Вторая"
+        config.carrierBadge = "badge"
+        config.carrierBadgeOn = true
+        config.show5G = true
+        config.gsmOn = true
+        config.gsmBars = 3
+        config.secondaryGsmOn = true
+        config.secondaryGsmBars = 2
+        config.wifiOn = true
+        config.wifiBars = 2
+        config.timeOn = true
+        config.time = "12:34"
+        config.batteryOn = true
+        config.battery = 42
+        config.separatePercent = true
+        config.percent = 77
+        config.hidden = Set(StatusBarConfig.archiveIcons.map { $0.0 })
+
+        let archive = try config.archive()
+        guard let decoded = StatusBarArchive.config(from: archive) else {
+            preconditionFailure("StatusBarArchive.config returned nil")
+        }
+        precondition(decoded.carrier == "Тест" && decoded.secondaryCarrier == "Вторая")
+        precondition(decoded.carrierBadge == "badge" && decoded.carrierBadgeOn)
+        precondition(decoded.show5G)
+        precondition(decoded.gsmOn && decoded.gsmBars == 3)
+        precondition(decoded.secondaryCarrierOn && decoded.secondaryGsmOn && decoded.secondaryGsmBars == 2)
+        precondition(decoded.timeOn && decoded.time == "12:34")
+        precondition(decoded.batteryOn && decoded.battery == 42)
+        precondition(decoded.separatePercent && decoded.percent == 77)
+        precondition(decoded.wifiOn && decoded.wifiBars == 2)
+        precondition(decoded.hidden == Set(StatusBarConfig.archiveIcons.map { $0.0 }))
+
+        let summary = StatusBarArchive.detailedSummary(from: archive) ?? ""
+        precondition(summary.contains("Тест") && summary.contains("12:34"))
+        precondition(summary.contains("42") && summary.contains("77%"))
+
+        // Re-applying decoded settings must keep the same identity fields.
+        let second = try decoded.archive()
+        let names = StatusBarArchive.carrierNames(from: second)
+        precondition(names?.primary == "Тест" && names?.secondary == "Вторая")
+
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        SystemFileAccess.testURL = file
+        defer {
+            SystemFileAccess.testURL = nil
+            try? FileManager.default.removeItem(at: file)
+        }
+        try archive.write(to: file)
+        let loaded = try StatusBarStore.loadDeviceConfig(engine: .hotd0g)
+        precondition(loaded.carrier == "Тест" && loaded.battery == 42 && loaded.time == "12:34")
+        precondition(loaded.secondaryCarrier == "Вторая" && loaded.percent == 77)
+
+        // A minimal archive must not invent overrides for absent fields.
+        var carrierOnly = StatusBarConfig()
+        carrierOnly.carrier = "Один"
+        let minimal = try StatusBarArchive.config(from: carrierOnly.archive())!
+        precondition(minimal.carrier == "Один" && !minimal.timeOn && !minimal.batteryOn && !minimal.wifiOn)
+        precondition(minimal.secondaryCarrier.isEmpty && !minimal.show5G)
     }
 
     static func entries(_ data: Data) throws -> [[String: Any]] {

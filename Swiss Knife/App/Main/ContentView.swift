@@ -373,8 +373,6 @@ struct ContentView: View {
                         }
                     }
 
-                    walletPhotoSection
-
                     dataCenterSection
 
                     safetyAndPresetsSection
@@ -1146,36 +1144,6 @@ struct ContentView: View {
                     subtitle: "Замена изображения карт и пропусков в приложении «Кошелёк»",
                     systemImage: "creditcard.fill", tint: .indigo
                 )
-            }
-        }
-    }
-
-    private var walletPhotoSection: some View {
-        Section {
-            if #available(iOS 27.0, *) {
-                NavigationLink { WalletPhotoView() } label: {
-                    ActionRowLabel(
-                        title: L("Фотокарта Wallet"),
-                        subtitle: L("Кадрирование, экспорт и добавление подписанного пропуска"),
-                        systemImage: "photo.on.rectangle",
-                        tint: .indigo
-                    )
-                }
-            } else {
-                ActionRowLabel(
-                    title: L("Фотокарта Wallet"),
-                    subtitle: L("Добавление фотопропуска доступно на iOS 27 или новее"),
-                    systemImage: "exclamationmark.triangle",
-                    tint: .secondary
-                )
-            }
-        } header: {
-            CustomSectionHeader(title: L("Wallet"), icon: "photo.on.rectangle")
-        } footer: {
-            if #available(iOS 27.0, *) {
-                Text(L("Если сертификат ещё не настроен, откройте раздел и нажмите «Настроить эмитента»."))
-            } else {
-                Text(L("Для полноформатного оформления posterGeneric требуется iOS 27 или новее."))
             }
         }
     }

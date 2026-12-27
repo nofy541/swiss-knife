@@ -1,5 +1,6 @@
 import SwiftUI
 import UIKit
+import UniformTypeIdentifiers
 
 struct StatusBarCustomizationView: View {
     let engine: ExploitEngine?
@@ -16,6 +17,13 @@ struct StatusBarCustomizationView: View {
     @State private var activeID: UUID?
     @State private var stage = ""
     @State private var worker: Task<String, Error>?
+    @State private var presets: [StatusBarPreset] = []
+    @State private var presetName = ""
+    @State private var presetDocument: StatusBarPresetDocument?
+    @State private var showImporter = false
+    @State private var showExporter = false
+    @State private var confirmRestore = false
+    @State private var backupDate: Date?
     @AppStorage("statusBar.lastArchiveConfig") private var saved = Data()
 
     private var modern: Bool { StatusBarConfig.usesArchive }
@@ -42,6 +50,7 @@ struct StatusBarCustomizationView: View {
                 }.disableAutocorrection(true)
                 if modern {
                     archiveControls
+                    presetsSection
                 } else {
                     Section(header: Text(L("Уровень сигнала в цифрах"))) {
                         Toggle("Wi-Fi", isOn: $config.numericWifi)
@@ -69,6 +78,8 @@ struct StatusBarCustomizationView: View {
             if modern, let last = try? JSONDecoder().decode(StatusBarConfig.self, from: saved) {
                 config = last
             }
+            presets = StatusBarPresetStore.load()
+            backupDate = StatusBarRecovery.backupDate()
         }
         .disabled(busy)
         .overlay {
@@ -89,6 +100,29 @@ struct StatusBarCustomizationView: View {
         } message: { Text(message) }
         .confirmationDialog(L("Сбросить все настройки строки состояния?"), isPresented: $resetting, titleVisibility: .visible) {
             Button(L("Сбросить"), role: .destructive) { submit(.reset) }
+        }
+        .confirmationDialog(L("Вернуть архив из Safety Net?"), isPresented: $confirmRestore, titleVisibility: .visible) {
+            Button(L("Восстановить"), role: .destructive) { rollbackFromSafetyNet() }
+            Button(L("Отмена"), role: .cancel) {}
+        } message: {
+            if let backupDate {
+                Text(L("Будет восстановлен архив, сохранённый %@. После отката полностью перезагрузите iPhone.", backupDate.formatted(date: .abbreviated, time: .shortened)))
+            }
+        }
+        .fileImporter(isPresented: $showImporter, allowedContentTypes: [.json], allowsMultipleSelection: false) { result in
+            importPresets(result)
+        }
+        .fileExporter(isPresented: $showExporter, document: presetDocument, contentType: .json, defaultFilename: "SwissKnife-StatusBar-Presets") { result in
+            switch result {
+            case .success:
+                failed = false
+                message = L("Пресеты экспортированы.")
+            case .failure(let error):
+                if (error as NSError).code != NSUserCancelledError {
+                    failed = true
+                    message = L("Не удалось экспортировать пресеты: %@", error.localizedDescription)
+                }
+            }
         }
     }
 
@@ -152,6 +186,234 @@ struct StatusBarCustomizationView: View {
         }
     }
 
+    @ViewBuilder private var presetsSection: some View {
+        Section {
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) {
+                    ForEach(StatusBarPresetCatalog.builtIn) { preset in
+                        Button {
+                            loadPreset(preset, builtIn: true)
+                        } label: {
+                            Label(preset.name, systemImage: "wand.and.stars")
+                                .font(.footnote.weight(.medium))
+                        }
+                        .buttonStyle(.bordered)
+                        .tint(.blue)
+                    }
+                }
+                .padding(.vertical, 2)
+            }
+            ForEach(presets) { preset in
+                HStack(spacing: 10) {
+                    Button {
+                        loadPreset(preset, builtIn: false)
+                    } label: {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(preset.name)
+                                .foregroundColor(.primary)
+                            Text(presetSummary(preset.config))
+                                .font(.caption)
+                                .foregroundColor(.secondary)
+                                .lineLimit(1)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    .buttonStyle(.plain)
+                    Button(role: .destructive) {
+                        deletePreset(preset)
+                    } label: {
+                        Image(systemName: "trash")
+                    }
+                    .buttonStyle(.borderless)
+                    .accessibilityLabel(L("Удалить пресет"))
+                }
+            }
+            HStack(spacing: 8) {
+                TextField(L("Название пресета"), text: $presetName)
+                    .textInputAutocapitalization(.sentences)
+                Button(L("Сохранить")) { savePreset() }
+                    .buttonStyle(.bordered)
+                    .disabled(presetName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+            }
+            HStack {
+                Button { exportPresets() } label: {
+                    Label(L("Экспорт"), systemImage: "square.and.arrow.up")
+                }
+                .disabled(presets.isEmpty)
+                Spacer()
+                Button { showImporter = true } label: {
+                    Label(L("Импорт"), systemImage: "square.and.arrow.down")
+                }
+            }
+            .buttonStyle(.borderless)
+        } header: {
+            Text(L("Пресеты"))
+        } footer: {
+            Text(L("Пресет только заполняет редактор. Для записи нажмите «Применить». Экспорт и импорт используют JSON."))
+        }
+    }
+
+    private func presetSummary(_ config: StatusBarConfig) -> String {
+        var parts: [String] = []
+        if !config.carrier.isEmpty { parts.append(L("SIM 1: %@", config.carrier)) }
+        if !config.secondaryCarrier.isEmpty { parts.append(L("SIM 2: %@", config.secondaryCarrier)) }
+        if config.show5G { parts.append("5G") }
+        if config.timeOn { parts.append(L("часы %@", config.time)) }
+        if config.batteryOn { parts.append(L("батарея %@%%", String(config.battery))) }
+        if config.wifiOn { parts.append("Wi-Fi") }
+        if !config.hidden.isEmpty { parts.append(L("скрыто значков: %@", String(config.hidden.count))) }
+        return parts.isEmpty ? L("без изменений") : parts.joined(separator: " · ")
+    }
+
+    private func loadPreset(_ preset: StatusBarPreset, builtIn: Bool) {
+        config = StatusBarPresetStore.sanitized(preset.config)
+        failed = false
+        message = L("Пресет «%@» загружен в редактор. Нажмите «Применить».", preset.name)
+    }
+
+    private func savePreset() {
+        let name = String(presetName.trimmingCharacters(in: .whitespacesAndNewlines).prefix(64))
+        guard !name.isEmpty else { return }
+        var updated = presets
+        if let index = updated.firstIndex(where: { $0.name == name }) {
+            updated[index] = StatusBarPreset(id: updated[index].id, name: name, config: config)
+        } else {
+            updated.append(StatusBarPreset(name: name, config: config))
+        }
+        do {
+            try StatusBarPresetStore.save(updated)
+            presets = updated
+            presetName = ""
+            failed = false
+            message = L("Пресет «%@» сохранён.", name)
+        } catch {
+            failed = true
+            message = L("Не удалось сохранить пресет: %@", error.localizedDescription)
+        }
+    }
+
+    private func deletePreset(_ preset: StatusBarPreset) {
+        let updated = presets.filter { $0.id != preset.id }
+        do {
+            try StatusBarPresetStore.save(updated)
+            presets = updated
+            failed = false
+            message = L("Пресет «%@» удалён.", preset.name)
+        } catch {
+            failed = true
+            message = L("Не удалось удалить пресет: %@", error.localizedDescription)
+        }
+    }
+
+    private func exportPresets() {
+        do {
+            presetDocument = StatusBarPresetDocument(data: try StatusBarPresetStore.exportData(presets))
+            showExporter = true
+        } catch {
+            failed = true
+            message = L("Не удалось экспортировать пресеты: %@", error.localizedDescription)
+        }
+    }
+
+    private func importPresets(_ result: Result<[URL], Error>) {
+        switch result {
+        case .failure(let error):
+            if (error as NSError).code != NSUserCancelledError {
+                failed = true
+                message = L("Не удалось импортировать пресеты: %@", error.localizedDescription)
+            }
+        case .success(let urls):
+            guard let url = urls.first else { return }
+            let accessing = url.startAccessingSecurityScopedResource()
+            defer { if accessing { url.stopAccessingSecurityScopedResource() } }
+            do {
+                let imported = try StatusBarPresetStore.importPresets(from: try Data(contentsOf: url))
+                var merged = presets
+                var usedNames = Set(merged.map { $0.name })
+                for item in imported {
+                    var name = item.name
+                    var suffix = 2
+                    while usedNames.contains(name) {
+                        name = "\(item.name) (\(suffix))"
+                        suffix += 1
+                    }
+                    usedNames.insert(name)
+                    merged.append(StatusBarPreset(name: name, config: item.config))
+                }
+                if merged.count > 100 { merged = Array(merged.prefix(100)) }
+                try StatusBarPresetStore.save(merged)
+                presets = merged
+                failed = false
+                message = L("Импортировано пресетов: %@.", String(imported.count))
+            } catch {
+                failed = true
+                message = L("Не удалось импортировать пресеты: %@", error.localizedDescription)
+            }
+        }
+    }
+
+    private func loadFromDevice() {
+        guard !busy, let engine else { return }
+        busy = true
+        failed = false
+        message = ""
+        let selected = engine
+        Task { @MainActor in
+            let result: Result<StatusBarConfig, Error> = await Task.detached(priority: .userInitiated) {
+                Result { try StatusBarStore.loadDeviceConfig(engine: selected) }
+            }.value
+            busy = false
+            switch result {
+            case .success(let deviceConfig):
+                config = StatusBarPresetStore.sanitized(deviceConfig)
+                failed = false
+                message = L("Настройки прочитаны из архива на устройстве. Проверьте их и нажмите «Применить» для записи.")
+            case .failure(let error):
+                failed = true
+                message = error.localizedDescription
+            }
+        }
+    }
+
+    private func rollbackFromSafetyNet() {
+        guard !busy, let engine else { return }
+        busy = true
+        failed = false
+        message = ""
+        let id = UUID()
+        activeID = id
+        stage = L("Восстановление из Safety Net")
+        let job = Task.detached(priority: .userInitiated) {
+            try StatusBarRecovery.restoreLatest(engine: engine) { step in
+                Task { @MainActor in
+                    if activeID == id { stage = step }
+                }
+            }
+        }
+        worker = job
+        let timer = Task { @MainActor in
+            try await Task.sleep(nanoseconds: 20_000_000_000)
+            if activeID == id { stopWaiting() }
+        }
+        Task { @MainActor in
+            let result = await job.result
+            timer.cancel()
+            guard activeID == id else { return }
+            activeID = nil
+            worker = nil
+            busy = false
+            do {
+                message = try result.get()
+                failed = false
+                showRestart = true
+            } catch {
+                failed = true
+                message = error.localizedDescription
+            }
+            backupDate = StatusBarRecovery.backupDate()
+        }
+    }
+
     private func percentage(_ title: String, value: Binding<Int>) -> some View {
         VStack {
             HStack {
@@ -176,6 +438,12 @@ struct StatusBarCustomizationView: View {
             }
             if modern {
                 Button(L("Проверить архив на устройстве")) { submit(.inspect) }
+                Button(L("Загрузить настройки из архива на устройстве")) { loadFromDevice() }
+                if let backupDate {
+                    Button(L("Откатить из Safety Net (архив от %@)", backupDate.formatted(date: .abbreviated, time: .shortened))) {
+                        confirmRestore = true
+                    }
+                }
                 if let last = try? JSONDecoder().decode(StatusBarConfig.self, from: saved) {
                     Button(L("Загрузить последние записанные настройки")) {
                         config = last
@@ -256,6 +524,7 @@ struct StatusBarCustomizationView: View {
                     message = error.localizedDescription
                 }
                 if operation == .checkBattery { showCheck = true }
+                backupDate = StatusBarRecovery.backupDate()
             }
             return
         }

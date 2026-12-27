@@ -56,6 +56,67 @@ nonisolated struct TendiesRGBColor: Codable, Equatable {
     }
 }
 
+nonisolated struct TendiesGradient: Codable, Equatable {
+    var end: TendiesRGBColor
+    var angle: Double = 135
+
+    init(end: TendiesRGBColor, angle: Double = 135) {
+        self.end = end
+        self.angle = angle
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        end = try container.decode(TendiesRGBColor.self, forKey: .end)
+        angle = try container.decodeIfPresent(Double.self, forKey: .angle) ?? 135
+    }
+
+    /// Unit-square endpoints shared by the SwiftUI preview and the CoreGraphics export.
+    /// 0° goes left to right, 90° goes top to bottom.
+    static func unitPoints(angle: Double) -> (start: CGPoint, end: CGPoint) {
+        let radians = angle * .pi / 180
+        let dx = cos(radians)
+        let dy = sin(radians)
+        let extent = 0.5 / max(abs(dx), abs(dy), 0.0001)
+        return (
+            CGPoint(x: 0.5 - dx * extent, y: 0.5 - dy * extent),
+            CGPoint(x: 0.5 + dx * extent, y: 0.5 + dy * extent)
+        )
+    }
+}
+
+nonisolated struct TendiesBackgroundPreset: Identifiable, Equatable {
+    let id: String
+    let title: String
+    let start: TendiesRGBColor
+    let end: TendiesRGBColor?
+    let angle: Double
+
+    var name: String { L(title) }
+    var gradient: TendiesGradient? { end.map { TendiesGradient(end: $0, angle: angle) } }
+
+    static let all: [TendiesBackgroundPreset] = [
+        TendiesBackgroundPreset(id: "night", title: "Ночь",
+                                start: TendiesRGBColor(red: 0.02, green: 0.02, blue: 0.04),
+                                end: TendiesRGBColor(red: 0.10, green: 0.13, blue: 0.32), angle: 160),
+        TendiesBackgroundPreset(id: "sunset", title: "Закат",
+                                start: TendiesRGBColor(red: 0.93, green: 0.36, blue: 0.33),
+                                end: TendiesRGBColor(red: 0.98, green: 0.74, blue: 0.35), angle: 135),
+        TendiesBackgroundPreset(id: "ocean", title: "Океан",
+                                start: TendiesRGBColor(red: 0.05, green: 0.24, blue: 0.45),
+                                end: TendiesRGBColor(red: 0.10, green: 0.65, blue: 0.70), angle: 120),
+        TendiesBackgroundPreset(id: "forest", title: "Лес",
+                                start: TendiesRGBColor(red: 0.04, green: 0.22, blue: 0.14),
+                                end: TendiesRGBColor(red: 0.56, green: 0.73, blue: 0.35), angle: 140),
+        TendiesBackgroundPreset(id: "graphite", title: "Графит",
+                                start: TendiesRGBColor(red: 0.10, green: 0.10, blue: 0.12),
+                                end: TendiesRGBColor(red: 0.35, green: 0.36, blue: 0.40), angle: 180),
+        TendiesBackgroundPreset(id: "lilac", title: "Сирень",
+                                start: TendiesRGBColor(red: 0.25, green: 0.15, blue: 0.45),
+                                end: TendiesRGBColor(red: 0.85, green: 0.45, blue: 0.68), angle: 150),
+    ]
+}
+
 nonisolated struct TendiesLayer: Codable, Equatable {
     var sourceID: UUID?
     var mode: TendiesContentMode = .fill
@@ -65,6 +126,8 @@ nonisolated struct TendiesLayer: Codable, Equatable {
     var rotation: Double = 0
     var brightness: Double = 0
     var blur: Double = 0
+    /// Optional so projects and drafts created before mirroring still decode.
+    var mirrored: Bool? = nil
 
     static let empty = TendiesLayer()
 
@@ -76,6 +139,7 @@ nonisolated struct TendiesLayer: Codable, Equatable {
         rotation = 0
         brightness = 0
         blur = 0
+        mirrored = nil
     }
 }
 
@@ -84,6 +148,7 @@ nonisolated struct TendiesDocument: Codable, Equatable {
     var identifier = Int.random(in: 8000...9999)
     var resolution = TendiesResolution.device
     var background = TendiesRGBColor()
+    var gradient: TendiesGradient? = nil
     var linksScreens = true
     var lock = TendiesLayer.empty
     var home = TendiesLayer.empty
@@ -287,6 +352,49 @@ final class TendiesEditorModel: ObservableObject {
             var layer = document.layer(for: selectedScreen)
             layer.resetTransform()
             document.setLayer(layer, for: selectedScreen)
+        }
+    }
+
+    func centerCurrentLayer() {
+        performChange { document in
+            var layer = document.layer(for: selectedScreen)
+            layer.offsetX = 0
+            layer.offsetY = 0
+            document.setLayer(layer, for: selectedScreen)
+        }
+    }
+
+    func rotateCurrentLayer(by degrees: Double) {
+        performChange { document in
+            var layer = document.layer(for: selectedScreen)
+            var next = layer.rotation + degrees
+            while next > 180 { next -= 360 }
+            while next < -180 { next += 360 }
+            layer.rotation = next
+            document.setLayer(layer, for: selectedScreen)
+        }
+    }
+
+    func toggleMirror() {
+        performChange { document in
+            var layer = document.layer(for: selectedScreen)
+            layer.mirrored = !(layer.mirrored ?? false)
+            document.setLayer(layer, for: selectedScreen)
+        }
+    }
+
+    func updateGradient(_ mutation: (inout TendiesGradient) -> Void) {
+        guard var gradient = document.gradient else { return }
+        mutation(&gradient)
+        gradient.angle = min(360, max(0, gradient.angle))
+        document.gradient = gradient
+        generatedURL = nil
+    }
+
+    func applyBackgroundPreset(_ preset: TendiesBackgroundPreset) {
+        performChange { document in
+            document.background = preset.start
+            document.gradient = preset.gradient
         }
     }
 
