@@ -54,7 +54,7 @@ nonisolated enum Carrier5GOperator: String, CaseIterable, Identifiable, Sendable
     func bundleCandidates(machine: String) -> [String] {
         switch self {
         case .mts:
-            if Carrier5GProfile.prefersVodafoneRo(machine: machine) {
+            if Carrier5GProfileResolver.prefersVodafoneRo(machine: machine) {
                 return ["Vodafone_ro", "Telia_dk", "Vodafone_hu", "MTN_cy"]
             }
             return ["Telia_dk", "Vodafone_ro", "Vodafone_hu", "MTN_cy"]
