@@ -64,7 +64,7 @@ nonisolated enum StatusBarStore {
                 return comparison + "\n" + carrierSummary(actual) + detail
             }
             if operation == .reset && !exists {
-                return L("Архив строки состояния уже отсутствует.") + "\n" + restartAdvice
+                return L("Архив строки состояния уже отсутствует.")
             }
             try Task.checkCancellation()
             progress(L("Сохранение в Safety Net"))
@@ -77,12 +77,12 @@ nonisolated enum StatusBarStore {
                                                     createIfMissing: true, engine: engine)
                 let actual = try Data(contentsOf: url)
                 guard actual == expected else { throw CocoaError(.fileWriteUnknown) }
-                return L("Архив записан и проверен.") + "\n" + carrierSummary(actual) + "\n" + restartAdvice
+                return L("Архив записан и проверен.") + "\n" + carrierSummary(actual)
             }
             progress(L("Удаление архива"))
             try fm.removeItem(at: url)
             guard !fm.fileExists(atPath: access) else { throw CocoaError(.fileWriteUnknown) }
-            return L("Архив удалён.") + "\n" + restartAdvice
+            return L("Архив удалён.")
         }
     }
 
@@ -106,10 +106,6 @@ nonisolated enum StatusBarStore {
             }
             return config
         }
-    }
-
-    static var restartAdvice: String {
-        L("Полностью выключите и включите iPhone. Не выполняйте Respring — старое имя может вернуться.")
     }
 
     private static func carrierSummary(_ data: Data) -> String {

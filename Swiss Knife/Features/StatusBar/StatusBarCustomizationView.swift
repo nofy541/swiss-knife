@@ -14,6 +14,7 @@ struct StatusBarCustomizationView: View {
     @State private var showCheck = false
     @State private var loaded = false
     @State private var showRestart = false
+    @State private var noticeTitle = ""
     @State private var activeID: UUID?
     @State private var stage = ""
     @State private var worker: Task<String, Error>?
@@ -95,7 +96,7 @@ struct StatusBarCustomizationView: View {
         }
         .navigationBarBackButtonHidden(busy)
         .navigationTitle(L("Строка состояния"))
-        .alert(L("Перезагрузите iPhone"), isPresented: $showRestart) {
+        .alert(noticeTitle.isEmpty ? L("Перезагрузка iPhone") : noticeTitle, isPresented: $showRestart) {
             Button("OK", role: .cancel) {}
         } message: { Text(message) }
         .confirmationDialog(L("Сбросить все настройки строки состояния?"), isPresented: $resetting, titleVisibility: .visible) {
@@ -380,6 +381,7 @@ struct StatusBarCustomizationView: View {
         busy = true
         failed = false
         message = ""
+        let removesArchive = StatusBarRecovery.latestRestoreRemovesArchive
         let id = UUID()
         activeID = id
         stage = L("Восстановление из Safety Net")
@@ -405,13 +407,55 @@ struct StatusBarCustomizationView: View {
             do {
                 message = try result.get()
                 failed = false
-                showRestart = true
+                backupDate = StatusBarRecovery.backupDate()
+                if removesArchive {
+                    saved = Data()
+                    config = StatusBarConfig()
+                    finishArchiveRemoval()
+                } else {
+                    activateApply()
+                }
             } catch {
                 failed = true
                 message = error.localizedDescription
             }
             backupDate = StatusBarRecovery.backupDate()
         }
+    }
+
+    private func refreshSpringBoard() {
+        failed = false
+        message = L("Перезапуск SpringBoard…")
+        StatusBarActivation.respring(manager: mgr)
+    }
+
+    private func activateApply() {
+        failed = false
+        message = message + "\n" + L("Перезапуск SpringBoard…")
+        _ = UserDefaults.standard.synchronize()
+        StatusBarActivation.respring(manager: mgr)
+    }
+
+    /// Applies a deleted archive. `systemstatusd` caches the active override in
+    /// memory, so a plain respring would write the old values back. Restart that
+    /// daemon first; if the sandbox does not allow it, reboot automatically
+    /// where root tools exist, otherwise ask for a manual reboot.
+    private func finishArchiveRemoval() {
+        _ = UserDefaults.standard.synchronize()
+        failed = false
+        if StatusBarActivation.clearOverrideCacheAndRespring(manager: mgr) {
+            message = L("Архив удалён, кэш строки состояния сброшен. Перезапуск SpringBoard…")
+            showRestart = false
+            return
+        }
+        if StatusBarActivation.rebootUserspaceIfPossible() {
+            message = L("Архив удалён. Выполняется автоматическая перезагрузка пользовательского пространства…")
+            showRestart = false
+            return
+        }
+        noticeTitle = L("Нужна перезагрузка")
+        message = L("Архив удалён. Чтобы iOS не вернула старые настройки из кэша, полностью перезагрузите iPhone.")
+        showRestart = true
     }
 
     private func percentage(_ title: String, value: Binding<Int>) -> some View {
@@ -439,6 +483,7 @@ struct StatusBarCustomizationView: View {
             if modern {
                 Button(L("Проверить архив на устройстве")) { submit(.inspect) }
                 Button(L("Загрузить настройки из архива на устройстве")) { loadFromDevice() }
+                Button(L("Перезапустить SpringBoard")) { refreshSpringBoard() }
                 if let backupDate {
                     Button(L("Откатить из Safety Net (архив от %@)", backupDate.formatted(date: .abbreviated, time: .shortened))) {
                         confirmRestore = true
@@ -455,8 +500,8 @@ struct StatusBarCustomizationView: View {
             Button(L("Сбросить настройки строки состояния"), role: .destructive) { resetting = true }
         } footer: {
             Text(L(modern
-                ? "После применения или сброса полностью перезагрузите iPhone. Respring может вернуть прежнее имя."
-                : "Нужны файл сопряжения и LocalDevVPN. После операции снова включите «Локатор», если отключали его."))
+                ? "После применения SpringBoard перезапустится автоматически. Сброс удаляет архив; если кэш строки состояния не удастся сбросить без перезагрузки, приложение предложит перезагрузить iPhone."
+                : "После передачи SpringBoard перезапустится автоматически. Нужны файл сопряжения и LocalDevVPN. После операции снова включите «Локатор», если отключали его."))
         }
         .disabled(StatusBarConfig.needsFindMyConfirmation && !confirmed)
         Section {
@@ -464,7 +509,7 @@ struct StatusBarCustomizationView: View {
                 Text(message).foregroundColor(failed ? .red : .primary)
                     .fixedSize(horizontal: false, vertical: true).textSelection(.enabled)
             }
-            if !modern { Button("Respring") { mgr.respring() } }
+            if !modern { Button("Respring") { refreshSpringBoard() } }
         }
     }
 
@@ -512,12 +557,16 @@ struct StatusBarCustomizationView: View {
                     message = try result.get()
                     if operation == .apply {
                         saved = try JSONEncoder().encode(snapshot)
+                        _ = UserDefaults.standard.synchronize()
                         config = snapshot
-                        showRestart = true
+                        backupDate = StatusBarRecovery.backupDate()
+                        activateApply()
                     } else if operation == .reset {
                         saved = Data()
+                        _ = UserDefaults.standard.synchronize()
                         config = StatusBarConfig()
-                        showRestart = true
+                        backupDate = StatusBarRecovery.backupDate()
+                        finishArchiveRemoval()
                     }
                 } catch {
                     failed = true
@@ -532,8 +581,14 @@ struct StatusBarCustomizationView: View {
             defer { busy = false; confirmed = false }
             do {
                 try await SparseRestoreEngine.restoreStatusBar(snapshot, reset: operation == .reset)
-                message = L("Передача завершена. Выполните Respring и проверьте результат.")
-                if operation == .reset { config = StatusBarConfig() }
+                message = L("Передача завершена. Перезапуск SpringBoard…")
+                failed = false
+                if operation == .reset {
+                    config = StatusBarConfig()
+                    saved = Data()
+                    _ = UserDefaults.standard.synchronize()
+                }
+                StatusBarActivation.respring(manager: mgr)
             } catch {
                 failed = true
                 message = error.localizedDescription

@@ -17,6 +17,15 @@ nonisolated enum StatusBarRecovery {
         latestBackup()?.createdAt
     }
 
+    /// True when the latest snapshot did not have an archive before the first
+    /// write, so restoring it removes the file and needs a full cache reset.
+    static var latestRestoreRemovesArchive: Bool {
+        guard let record = latestBackup()?.files.first(where: { $0.targetPath == StatusBarArchive.path }) else {
+            return false
+        }
+        return !record.existedBefore
+    }
+
     static func restoreLatest(engine: ExploitEngine, progress: @Sendable (String) -> Void) throws -> String {
         try Task.checkCancellation()
         guard let snapshot = latestBackup() else {
@@ -34,6 +43,6 @@ nonisolated enum StatusBarRecovery {
             ])
         }
         progress(L("Проверка восстановления"))
-        return L("Архив строки состояния восстановлен из Safety Net.") + "\n" + report.summary + "\n" + StatusBarStore.restartAdvice
+        return L("Архив строки состояния восстановлен из Safety Net.") + "\n" + report.summary
     }
 }
