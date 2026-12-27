@@ -371,6 +371,16 @@ struct ContentView: View {
                                 tint: .blue
                             )
                         }
+                        if #available(iOS 26.0, *) {
+                            NavigationLink { Carrier5GView(engine: selectedExploit) } label: {
+                                ActionRowLabel(
+                                    title: L("Реальный 5G (профиль оператора)"),
+                                    subtitle: L("Системный профиль с 5G для российских SIM · нужна перезагрузка"),
+                                    systemImage: "antenna.radiowaves.left.and.right",
+                                    tint: .green
+                                )
+                            }
+                        }
                     }
 
                     dataCenterSection

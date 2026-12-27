@@ -32,7 +32,16 @@ struct StatusBarCustomizationView: View {
     var body: some View {
         Form {
             if modern || StatusBarConfig.supportsLocalRestore {
-                if modern { preview }
+                if modern {
+                    preview
+                    Section {
+                        NavigationLink { Carrier5GView(engine: engine) } label: {
+                            Label(L("Реальный 5G для российских SIM"), systemImage: "antenna.radiowaves.left.and.right")
+                        }
+                    } footer: {
+                        Text(L("Значок 5G ниже — только оформление строки состояния. Ссылка выше привязывает SIM к системному профилю оператора с настоящими 5G и NR (CarrierSIM / 5G First); после записи нужна перезагрузка iPhone."))
+                    }
+                }
                 Section {
                     TextField(L("Основная SIM"), text: $config.carrier)
                     if modern && (config.carrierOn || config.show5G || config.gsmOn || config.carrierBadgeOn) {
