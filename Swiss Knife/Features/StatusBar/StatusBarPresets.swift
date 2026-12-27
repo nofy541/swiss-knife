@@ -19,7 +19,7 @@ nonisolated struct StatusBarPresetDocument: FileDocument {
     }
 }
 
-nonisolated struct StatusBarPreset: Codable, Identifiable, Equatable, Sendable {
+nonisolated struct StatusBarPreset: Codable, Identifiable, Sendable {
     var id: UUID
     var name: String
     var config: StatusBarConfig
