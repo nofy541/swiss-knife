@@ -42,37 +42,11 @@ struct StatusBarCustomizationView: View {
                     if modern && (config.secondaryCarrierOn || config.secondaryGsmOn || config.secondaryCarrierBadgeOn) {
                         Button(L("Вернуть системную сеть SIM 2")) { config.restoreSecondarySIM() }
                     }
-                    if modern {
-                        VStack(alignment: .leading, spacing: 6) {
-                            Text(L("Российские операторы · SIM 1 · 5G"))
-                                .font(.caption)
-                                .foregroundColor(.secondary)
-                            ScrollView(.horizontal, showsIndicators: false) {
-                                HStack(spacing: 8) {
-                                    ForEach(StatusBarCarrierPreset.russian5G) { preset in
-                                        let selected = preset.isSelected(in: config)
-                                        Button {
-                                            applyCarrier(preset)
-                                        } label: {
-                                            Text(preset.title)
-                                                .font(.footnote.weight(.medium))
-                                        }
-                                        .buttonStyle(.bordered)
-                                        .tint(selected ? .green : .blue)
-                                        .controlSize(.small)
-                                        .accessibilityLabel(L("Оператор %@, 5G", preset.title))
-                                        .accessibilityAddTraits(selected ? .isSelected : [])
-                                    }
-                                }
-                                .padding(.vertical, 2)
-                            }
-                        }
-                    }
                 } header: {
                     Text(L("Операторы"))
                 } footer: {
                     if modern {
-                        Text(L("Очистите поле для отмены замены имени. Возврат системной сети также отключит подмену 5G и делений выбранной SIM. Кнопки российских операторов заполняют имя SIM 1, включают значок 5G и полный сигнал — это меняет только отображение в строке состояния. Затем нажмите «Применить»."))
+                        Text(L("Очистите поле для отмены замены имени. Возврат системной сети также отключит подмену 5G и делений выбранной SIM. Затем нажмите «Применить»."))
                     }
                 }.disableAutocorrection(true)
                 if modern {
@@ -290,12 +264,6 @@ struct StatusBarCustomizationView: View {
         if config.wifiOn { parts.append("Wi-Fi") }
         if !config.hidden.isEmpty { parts.append(L("скрыто значков: %@", String(config.hidden.count))) }
         return parts.isEmpty ? L("без изменений") : parts.joined(separator: " · ")
-    }
-
-    private func applyCarrier(_ preset: StatusBarCarrierPreset) {
-        preset.apply(to: &config)
-        failed = false
-        message = L("SIM 1: выбран оператор %@, включены значок 5G и полный сигнал. Нажмите «Применить».", preset.carrierName)
     }
 
     private func loadPreset(_ preset: StatusBarPreset, builtIn: Bool) {

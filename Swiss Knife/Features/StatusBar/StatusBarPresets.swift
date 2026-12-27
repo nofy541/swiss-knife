@@ -77,41 +77,6 @@ nonisolated enum StatusBarPresetCatalog {
     }()
 }
 
-/// Quick picks for Russian SIM cards: carrier name, 5G indicator and full signal
-/// bars. Only the status bar archive is changed; the real carrier, registration
-/// and connection stay untouched.
-nonisolated struct StatusBarCarrierPreset: Identifiable, Equatable, Sendable {
-    let id: String
-    let title: String
-    let carrierName: String
-
-    static let russian5G: [StatusBarCarrierPreset] = [
-        StatusBarCarrierPreset(id: "mts", title: "МТС", carrierName: "МТС"),
-        StatusBarCarrierPreset(id: "beeline", title: "Билайн", carrierName: "Билайн"),
-        StatusBarCarrierPreset(id: "megafon", title: "МегаФон", carrierName: "МегаФон"),
-        StatusBarCarrierPreset(id: "tele2", title: "Tele2", carrierName: "Tele2"),
-        StatusBarCarrierPreset(id: "yota", title: "Yota", carrierName: "Yota"),
-        StatusBarCarrierPreset(id: "sbermobile", title: "Сбер Мобайл", carrierName: "Сбер Мобайл"),
-        StatusBarCarrierPreset(id: "tmobile", title: "Т-Мобайл", carrierName: "Т-Мобайл"),
-        StatusBarCarrierPreset(id: "vkmobile", title: "VK Mobile", carrierName: "VK Mobile"),
-    ]
-
-    /// Fills the SIM 1 slot: carrier name, 5G indicator and four signal bars.
-    func apply(to config: inout StatusBarConfig) {
-        config.carrier = carrierName
-        config.carrierBadge = ""
-        config.carrierBadgeOn = false
-        config.show5G = true
-        config.gsmOn = true
-        config.gsmBars = 4
-    }
-
-    func isSelected(in config: StatusBarConfig) -> Bool {
-        let normalized = config.normalized
-        return normalized.carrier == carrierName && normalized.show5G
-    }
-}
-
 nonisolated enum StatusBarPresetStore {
     private struct ExportFile: Codable {
         let version: Int
