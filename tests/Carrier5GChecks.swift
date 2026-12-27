@@ -124,6 +124,8 @@ struct Carrier5GChecks {
             require(error == .backupMissing, "missing backup error")
         }
 
+        // The directory is still locked (0555) after the round trip; unlock it to build the fixture.
+        try Carrier5GFileOps.setLocked(directory: directory, slot: .sim1, locked: false)
         let slot2Path = directory + "/" + Carrier5GSlot.sim2.linkName
         try fm.createDirectory(atPath: slot2Path, withIntermediateDirectories: true)
         do {
